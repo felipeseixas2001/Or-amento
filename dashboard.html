@@ -120,7 +120,6 @@ td input[type=number], td input.num { text-align: right; }
 
 .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
 .badge.mensal { background: rgba(96,165,250,0.15); color: var(--accent); }
-.badge.anual { background: rgba(167,139,250,0.15); color: var(--purple); }
 .badge.data { background: rgba(251,191,36,0.15); color: var(--warn); }
 .badge.semanal { background: rgba(52,211,153,0.15); color: var(--good); }
 .badge.ok { background: rgba(52,211,153,0.15); color: var(--good); }
@@ -535,9 +534,8 @@ function getMesesVisiveis() {
 // ==========================================================
 // BUDGET DE DESPESAS (SEED)
 // ==========================================================
-// tipo: mensal | anual_acrual | data_fixa | semanal
+// tipo: mensal | data_fixa | semanal
 // Para data_fixa: usa ocorrencias [{chave_mes, valor}]
-// Para anual_acrual: orcamento_anual {2026: X, 2027: Y}; ritmo mensal = anual / meses_do_ano_orcados
 // Para semanal: valor_base = valor por semana
 // Para mensal: valor_base = valor por mês
 
@@ -637,6 +635,17 @@ BUDGET_DESPESAS_SEED.find(d => d.id === 'wifi').ocorrencias = (function() {
   ['2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'].forEach(m => o.push({chave_mes:m, valor:100}));
   return o;
 })();
+
+// O limite anual não existe mais: quem ainda o tem passa a ter o valor de cada mês (anual ÷ meses do ano)
+function semLimiteAnual(d) {
+  if (d.tipo !== 'anual_acrual') return;
+  d.ocorrencias = SEMANAS_MES
+    .map(m => ({chave_mes: m.chave_mes, valor: (d.orcamento_anual?.[m.ano] || 0) / mesesAno(m.ano).length}))
+    .filter(o => o.valor);
+  d.tipo = 'data_fixa';
+  delete d.orcamento_anual;
+}
+BUDGET_DESPESAS_SEED.forEach(semLimiteAnual);
 
 // ==========================================================
 // BUDGET DE RECEITAS (SEED)
@@ -794,6 +803,7 @@ function runMigrations(state) {
       else novoBudget.push(JSON.parse(JSON.stringify(seedD)));
     });
     customUsuario.forEach(c => novoBudget.push(c));
+    novoBudget.forEach(semLimiteAnual);
     state.budget_despesas = novoBudget;
   }
   return state;
@@ -1107,8 +1117,7 @@ function tipoLabel(tipo) {
   return {
     mensal: 'Mensal',
     semanal: 'Semanal',
-    anual_acrual: 'Acrua Anualmente',
-    data_fixa: 'Data Fixa/Específica'
+    data_fixa: 'Mensal (varia por mês)'
   }[tipo] || tipo;
 }
 
@@ -1121,16 +1130,9 @@ function tipoExplicacao(tipo) {
       faltou: 'Sobra do mês <strong>vira economia</strong> — fica no caixa de quem pagou. Não acumula pro mês seguinte.',
       ex: 'Ex: Condomínio R$ 850/mês, Academia R$ 85/mês.'
     },
-    anual_acrual: {
-      titulo: tipoLabel('anual_acrual'),
-      desc: 'Meta é <strong>anual, não mensal</strong>. O valor mensal mostrado é só o ritmo médio (orçado anual ÷ meses). Reseta em janeiro.',
-      estourou: 'Estouro em um mês <strong>NÃO consome Extras/Lazer</strong> — é absorvido pelo próprio bucket anual. Só vira alerta se o <strong>YTD (acumulado do ano)</strong> ultrapassar o orçamento anual.',
-      faltou: 'Sobra do mês <strong>acumula automaticamente</strong> pros meses seguintes dentro do mesmo ano. Em dezembro, se ainda sobrou, vira economia do ano.',
-      ex: 'Ex: Luz R$ 7.200/ano — paga 800 no verão, 400 no inverno, e no saldo do ano fecha a meta. Ração 2.400/ano comprada em 6 lotes avulsos.'
-    },
     data_fixa: {
       titulo: tipoLabel('data_fixa'),
-      desc: 'Acontece em <strong>meses específicos</strong>, com valor próprio em cada um. Cadastre as ocorrências na tabela abaixo.',
+      desc: 'Cada mês tem o <strong>seu próprio valor</strong>. Preencha a tabela abaixo; mês em branco fica sem limite.',
       estourou: 'Excedente consome o saldo de <strong>Extras/Lazer</strong> do mês (igual mensal).',
       faltou: 'Sobra do mês <strong>vira economia</strong>. Se não lançar nada no mês cadastrado (ex: IPTU que nem aconteceu), o valor orçado inteiro vira economia/investimento.',
       ex: 'Ex: IPTU R$ 800 só em fev-27. Francês R$ 350 de mai a dez 2026. UniTV R$ 340 em dez-26 e dez-27.'
@@ -1154,26 +1156,6 @@ function tipoExplicacao(tipo) {
   `;
 }
 
-function calcOrcamentoAnual(d, ano) {
-  if (d.tipo !== 'anual_acrual') return 0;
-  const freq = d.frequencia_anual;
-  if (freq != null && !isNaN(freq)) {
-    const mesesDoAno = mesesAno(ano).length;
-    // Orçamento do ano = valor_base × freq × (meses orçados / 12)
-    // Em 2026 (8 meses orçados), é proporcional.
-    // Em 2027 (12 meses), é cheio.
-    return Number(d.valor_base) * Number(freq) * (mesesDoAno / 12);
-  }
-  // Fallback: orçamento_anual salvo explicitamente (dados antigos)
-  return d.orcamento_anual?.[ano] || 0;
-}
-
-function ritmoAnualMensal(despesa, ano) {
-  const anual = calcOrcamentoAnual(despesa, ano);
-  const meses = mesesAno(ano).length;
-  return meses > 0 ? anual / meses : 0;
-}
-
 function orcadoMesCategoria(despesa, chave_mes) {
   const mesData = SEMANAS_MES.find(m => m.chave_mes === chave_mes);
   if (!mesData) return 0;
@@ -1186,8 +1168,6 @@ function orcadoMesCategoria(despesa, chave_mes) {
       const o = (despesa.ocorrencias || []).find(x => x.chave_mes === chave_mes);
       return o ? o.valor : 0;
     }
-    case 'anual_acrual':
-      return ritmoAnualMensal(despesa, mesData.ano);
     default: return 0;
   }
 }
@@ -1195,12 +1175,6 @@ function orcadoMesCategoria(despesa, chave_mes) {
 function realizadoMesCategoria(categoria_id, chave_mes) {
   return STATE.lancamentos
     .filter(l => l.categoria_id === categoria_id && l.data.startsWith(chave_mes))
-    .reduce((s, l) => s + Number(l.valor), 0);
-}
-
-function realizadoYTD(categoria_id, ano) {
-  return STATE.lancamentos
-    .filter(l => l.categoria_id === categoria_id && l.data.startsWith(String(ano) + '-'))
     .reduce((s, l) => s + Number(l.valor), 0);
 }
 
@@ -1224,7 +1198,6 @@ function plPessoa(pl) {
 // Calcula quanto foi absorvido de Extras/Lazer por estouros de outras categorias
 function absorvidoExtrasMes(chave_mes) {
   let absorvido = 0;
-  // 1) Estouros mensais de categorias mensal/data_fixa/semanal
   STATE.budget_despesas.forEach(d => {
     if (d.id === 'extras_lazer') return;
     if (d.tipo === 'mensal' || d.tipo === 'data_fixa' || d.tipo === 'semanal') {
@@ -1233,22 +1206,6 @@ function absorvidoExtrasMes(chave_mes) {
       if (r > o) absorvido += (r - o);
     }
   });
-  // 2) Estouros anuais de categorias acrua anualmente — rateio uniforme pelos meses do ano
-  const mesData = SEMANAS_MES.find(m => m.chave_mes === chave_mes);
-  if (mesData) {
-    const ano = mesData.ano;
-    const nMesesAno = mesesAno(ano).length;
-    if (nMesesAno > 0) {
-      STATE.budget_despesas.forEach(d => {
-        if (d.tipo !== 'anual_acrual') return;
-        const anual = d.orcamento_anual?.[ano] || 0;
-        const ytd = realizadoYTD(d.id, ano);
-        if (anual > 0 && ytd > anual) {
-          absorvido += (ytd - anual) / nMesesAno;
-        }
-      });
-    }
-  }
   return absorvido;
 }
 
@@ -1266,23 +1223,6 @@ function absorvidoDetalhadoMes(chave_mes) {
       });
     }
   });
-  const mesData = SEMANAS_MES.find(m => m.chave_mes === chave_mes);
-  if (mesData) {
-    const ano = mesData.ano;
-    const nMesesAno = mesesAno(ano).length;
-    if (nMesesAno > 0) {
-      STATE.budget_despesas.forEach(d => {
-        if (d.tipo !== 'anual_acrual') return;
-        const anual = d.orcamento_anual?.[ano] || 0;
-        const ytd = realizadoYTD(d.id, ano);
-        if (anual > 0 && ytd > anual) itens.push({
-          categoria_id: d.id, categoria: d.categoria, grupo: d.grupo, tipo: d.tipo,
-          valor: (ytd - anual) / nMesesAno,
-          motivo: `Estouro anual rateado (${ano})`
-        });
-      });
-    }
-  }
   return itens;
 }
 
@@ -1396,15 +1336,7 @@ VIEWS_FN.dashboard = function() {
                 const s = o - r;
                 if (o === 0 && r === 0) return null;
                 let status = 'ok', statusLabel = 'OK';
-                if (d.tipo === 'anual_acrual') {
-                  const ano = mesInfo.ano;
-                  const anual = d.orcamento_anual?.[ano] || 0;
-                  const ytd = realizadoYTD(d.id, ano);
-                  statusLabel = `Limite Anual: ${fmt(ytd)} / ${fmt(anual)}`;
-                  status = (anual > 0 && ytd > anual) ? 'estouro' : 'ok';
-                } else {
-                  if (o > 0 && r >= o) { status = 'estouro'; statusLabel = 'LIMITE ATINGIDO'; }
-                }
+                if (o > 0 && r >= o) { status = 'estouro'; statusLabel = 'LIMITE ATINGIDO'; }
                 const hint = d.id === 'extras_lazer' && absorvido > 0 ? ` <span class="muted" style="font-size:11px">(+${fmt(absorvido)} absorvido)</span>` : '';
                 return {d, o, r, s, status, statusLabel, hint};
               }).filter(x => x !== null);
@@ -2212,7 +2144,6 @@ const app = {
       valor_base: 0,
       descricao: '',
       ocorrencias: [],
-      orcamento_anual: {},
     };
     STATE.budget_despesas.push(novaDespesa);
     saveState();
@@ -2266,7 +2197,7 @@ const app = {
             </select></div>
             <div class="form-row"><label>Tipo</label>
               <div class="tipo-chips">
-                ${['mensal','semanal','anual_acrual','data_fixa'].map(t => `
+                ${['mensal','semanal','data_fixa'].map(t => `
                   <button type="button" class="chip-tipo ${d.tipo === t ? 'active' : ''}" onclick="app.modalEditDespesa('${d.id}','tipo','${t}')">
                     ${tipoLabel(t)}
                     <div class="chip-tooltip">${tipoExplicacao(t)}</div>
@@ -2274,25 +2205,10 @@ const app = {
                 `).join('')}
               </div>
             </div>
-            <div class="form-row"><label>Valor Base (R$)</label><input type="text" inputmode="decimal" value="${formatNum(d.valor_base ?? 0)}" onfocus="this.value = parseNum(this.value) || ''" onblur="this.value = formatNum(this.value)" onchange="app.modalEditDespesa('${d.id}','valor_base',parseNum(this.value))"></div>
-            ${d.tipo === 'anual_acrual' ? (function() {
-              const vb = Number(d.valor_base) || 0;
-              const anual2027 = d.orcamento_anual?.[2027] || 0;
-              const freq = vb > 0 ? Math.round(anual2027 / vb) : '';
-              const meses2026 = mesesAno(2026).length;
-              const meses2027 = mesesAno(2027).length;
-              const t2027 = vb * (Number(freq) || 0);
-              const t2026 = t2027 * (meses2026 / 12);
-              return `
-                <div class="form-row"><label>Vezes Por Ano</label><input type="number" step="1" min="1" value="${freq}" onchange="app.modalEditDespesa('${d.id}','freq_anual',this.value)"></div>
-                <div style="font-size:12px;color:var(--muted);margin:-4px 0 12px 176px;line-height:1.6">
-                  Ex: 2 em 2 meses = 6; 3 em 3 meses = 4
-                </div>
-              `;
-            })() : ''}
+            ${d.tipo !== 'data_fixa' ? `<div class="form-row"><label>Valor Base (R$)</label><input type="text" inputmode="decimal" value="${formatNum(d.valor_base ?? 0)}" onfocus="this.value = parseNum(this.value) || ''" onblur="this.value = formatNum(this.value)" onchange="app.modalEditDespesa('${d.id}','valor_base',parseNum(this.value))"></div>` : ''}
 
             ${d.tipo === 'data_fixa' ? `
-              <h4>Ocorrências (valor por mês)</h4>
+              <h4>Valor por mês</h4>
               <table>
                 <thead><tr><th>Mês</th><th class="num">Valor</th></tr></thead>
                 <tbody>
@@ -2335,34 +2251,8 @@ const app = {
   modalEditDespesa(id, field, value) {
     const d = STATE.budget_despesas.find(x => x.id === id);
     if (!d) return;
-    if (field === 'orc_2026' || field === 'orc_2027') {
-      d.orcamento_anual = d.orcamento_anual || {};
-      const ano = field === 'orc_2026' ? 2026 : 2027;
-      if (value === '' || value === null) delete d.orcamento_anual[ano];
-      else d.orcamento_anual[ano] = parseFloat(value);
-    } else if (field === 'valor_base') {
-      const valorAntigo = Number(d.valor_base) || 0;
-      const novoValor = parseFloat(value) || 0;
-      d.valor_base = novoValor;
-      // Se anual_acrual, preserva a frequência e recalcula orcamento_anual
-      if (d.tipo === 'anual_acrual' && valorAntigo > 0 && d.orcamento_anual) {
-        const meses2026 = mesesAno(2026).length;
-        const meses2027 = mesesAno(2027).length;
-        const freq = (d.orcamento_anual[2027] || 0) / valorAntigo;
-        d.orcamento_anual[2027] = novoValor * freq;
-        d.orcamento_anual[2026] = novoValor * freq * (meses2026 / 12);
-      }
-      saveState();
-      this.renderModalDespesa(d);
-      return;
-    } else if (field === 'freq_anual') {
-      const freq = parseFloat(value) || 0;
-      const vb = Number(d.valor_base) || 0;
-      d.orcamento_anual = d.orcamento_anual || {};
-      const meses2026 = mesesAno(2026).length;
-      const meses2027 = mesesAno(2027).length;
-      d.orcamento_anual[2027] = vb * freq * (meses2027 / 12);
-      d.orcamento_anual[2026] = vb * freq * (meses2026 / 12);
+    if (field === 'valor_base') {
+      d.valor_base = parseFloat(value) || 0;
       saveState();
       this.renderModalDespesa(d);
       return;
