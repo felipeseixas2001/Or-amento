@@ -524,11 +524,23 @@ function mesesAno(ano) {
 
 // Filtro de visualização — retorna os meses a mostrar na matriz de orçamento
 function getMesesVisiveis() {
-  if (STATE?.ui?.filtrar_mes) {
-    const ativo = STATE.config.mes_ativo;
-    return SEMANAS_MES.filter(m => m.chave_mes >= ativo);
-  }
-  return SEMANAS_MES;
+  const meses = mesesTela();
+  return STATE.ui?.filtrar_mes ? meses.filter(m => m.chave_mes >= mesAtivo()) : meses;
+}
+
+// As telas mostram só 2027; os dados de 2026 seguem guardados e voltam com a opção da aba Config
+function mostra2026() {
+  return !!STATE.ui?.mostrar_2026;
+}
+
+function mesesTela() {
+  return mostra2026() ? SEMANAS_MES : SEMANAS_MES.filter(m => m.ano !== 2026);
+}
+
+// Mês aberto na tela: se o salvo é de 2026 e 2026 está oculto, abre o primeiro mês visível
+function mesAtivo() {
+  const meses = mesesTela();
+  return (meses.find(m => m.chave_mes === STATE.config.mes_ativo) || meses[0]).chave_mes;
 }
 
 // ==========================================================
@@ -624,8 +636,8 @@ const BUDGET_DESPESAS_SEED = [
   {id:'extras_lazer', grupo:'Variável', categoria:'Extras/Lazer', tipo:'semanal', valor_base:300, descricao:'300 por semana + compras imprevistas'},
   {id:'ano_novo', grupo:'Variável', categoria:'Ano Novo', tipo:'data_fixa', valor_base:2000, ocorrencias:_rep(['2026-12','2027-12'], 2000), descricao:''},
   {id:'jfin_tomate', grupo:'Variável', categoria:'JFIN / Festa do Tomate', tipo:'data_fixa', valor_base:1000, ocorrencias:_rep(['2026-06','2027-06'], 1000), descricao:''},
-  {id:'nfl', grupo:'Variável', categoria:'NFL 2026', tipo:'data_fixa', valor_base:1000, ocorrencias:[{chave_mes:'2026-09', valor:1000}], descricao:''},
-  {id:'rock_rio', grupo:'Variável', categoria:'Rock in Rio 2026', tipo:'data_fixa', valor_base:150, ocorrencias:[{chave_mes:'2026-09', valor:150}], descricao:''},
+  {id:'nfl', grupo:'Variável', categoria:'NFL', tipo:'data_fixa', valor_base:1000, ocorrencias:[{chave_mes:'2026-09', valor:1000}], descricao:''},
+  {id:'rock_rio', grupo:'Variável', categoria:'Rock in Rio', tipo:'data_fixa', valor_base:150, ocorrencias:[{chave_mes:'2026-09', valor:150}], descricao:''},
   {id:'pascoa_terc', grupo:'Variável', categoria:'Páscoa - Presentes Terceiros', tipo:'data_fixa', valor_base:300, ocorrencias:[{chave_mes:'2027-03', valor:300}], descricao:''},
 ];
 
@@ -1135,7 +1147,7 @@ function tipoExplicacao(tipo) {
       desc: 'Cada mês tem o <strong>seu próprio valor</strong>. Preencha a tabela abaixo; mês em branco fica sem limite.',
       estourou: 'Excedente consome o saldo de <strong>Extras/Lazer</strong> do mês (igual mensal).',
       faltou: 'Sobra do mês <strong>vira economia</strong>. Se não lançar nada no mês cadastrado (ex: IPTU que nem aconteceu), o valor orçado inteiro vira economia/investimento.',
-      ex: 'Ex: IPTU R$ 800 só em fev-27. Francês R$ 350 de mai a dez 2026. UniTV R$ 340 em dez-26 e dez-27.'
+      ex: 'Ex: IPTU R$ 800 só em fev-27. UniTV R$ 180 em jan-27 e jul-27.'
     },
     semanal: {
       titulo: tipoLabel('semanal'),
@@ -1256,8 +1268,8 @@ function renderNav() {
 
 function renderHeader() {
   const selMes = document.getElementById('selMes');
-  selMes.innerHTML = SEMANAS_MES.map(m =>
-    `<option value="${m.chave_mes}" ${m.chave_mes === STATE.config.mes_ativo ? 'selected' : ''}>${m.mes_nome}</option>`
+  selMes.innerHTML = mesesTela().map(m =>
+    `<option value="${m.chave_mes}" ${m.chave_mes === mesAtivo() ? 'selected' : ''}>${m.mes_nome}</option>`
   ).join('');
   selMes.onchange = e => { STATE.config.mes_ativo = e.target.value; saveState(); render(); };
 }
@@ -1283,7 +1295,7 @@ const VIEWS_FN = {};
 
 // ----- DASHBOARD -----
 VIEWS_FN.dashboard = function() {
-  const ma = STATE.config.mes_ativo;
+  const ma = mesAtivo();
   const mesInfo = SEMANAS_MES.find(m => m.chave_mes === ma);
   const despO = orcadoTotalDespesasMes(ma);
   const despR = realizadoTotalDespesasMes(ma);
@@ -1390,7 +1402,7 @@ VIEWS_FN.lancamentos = function() {
 let gavetaAtiva = null;
 
 VIEWS_FN.lancar_despesa = function() {
-  const ma = STATE.config.mes_ativo;
+  const ma = mesAtivo();
   const gavetas = ['Fixa Felipe', 'Fixa Manu', 'Variável'];
   const cats = gavetaAtiva ? STATE.budget_despesas.filter(d => d.grupo === gavetaAtiva) : [];
 
@@ -1416,7 +1428,7 @@ VIEWS_FN.lancar_despesa = function() {
         </div>
         <div class="form-row">
           <label>Mês</label>
-          <input type="month" name="data" value="${ma}" onchange="app.atualizarValorDespesa(this.form)" required>
+          <input type="month" name="data" value="${ma}" min="${mesesTela()[0].chave_mes}" max="2027-12" onchange="app.atualizarValorDespesa(this.form)" required>
         </div>
         <div class="form-row">
           <label>Valor (R$)</label>
@@ -1464,9 +1476,14 @@ VIEWS_FN.orcamento = function() {
   const grupos = ['Fixa Felipe', 'Fixa Manu', 'Variável'];
   const MESES = getMesesVisiveis();
   const nMeses = MESES.length;
-  const nCols = 1 + nMeses + 3;
+  const com26 = mostra2026();
+  const nCols = 1 + nMeses + (com26 ? 3 : 1);
+  // Colunas de total no fim da linha: com 2026 oculto, só a de 2027
+  const colsTotal = (tag, v26, v27, soma) => com26
+    ? `<${tag} class="num tcol tcol-1">${v26}</${tag}><${tag} class="num tcol tcol-2">${v27}</${tag}><${tag} class="num tcol tcol-3">${soma}</${tag}>`
+    : `<${tag} class="num tcol tcol-3" style="border-left:2px solid var(--border)">${v27}</${tag}>`;
   const filtrando = !!STATE.ui?.filtrar_mes;
-  const mesAtivoNome = SEMANAS_MES.find(m => m.chave_mes === STATE.config.mes_ativo)?.mes_nome || '';
+  const mesAtivoNome = SEMANAS_MES.find(m => m.chave_mes === mesAtivo()).mes_nome;
 
   let html = `
     <h2>Orçamento de Despesas</h2>
@@ -1481,9 +1498,7 @@ VIEWS_FN.orcamento = function() {
           <tr>
             <th class="sticky-col">Categoria</th>
             ${MESES.map(m => `<th class="num">${m.mes_nome}</th>`).join('')}
-            <th class="num tcol tcol-1">Total 2026</th>
-            <th class="num tcol tcol-2">Total 2027</th>
-            <th class="num tcol tcol-3">Total 26-27</th>
+            ${colsTotal('th', 'Total 2026', 'Total 2027', 'Total 26-27')}
           </tr>
         </thead>
         <tbody>`;
@@ -1508,9 +1523,7 @@ VIEWS_FN.orcamento = function() {
       html += `<tr>
         <td class="sticky-col"><a class="cat-link" onclick="app.abrirModalDespesa('${d.id}')">${d.categoria}</a></td>
         ${vals.map(v => `<td class="num ${v === 0 ? 'zero':''}">${v === 0 ? '—' : fmt(v)}</td>`).join('')}
-        <td class="num tcol tcol-1">${fmt(t26)}</td>
-        <td class="num tcol tcol-2">${fmt(t27)}</td>
-        <td class="num tcol tcol-3">${fmt(tot)}</td>
+        ${colsTotal('td', fmt(t26), fmt(t27), fmt(tot))}
       </tr>`;
     });
 
@@ -1520,9 +1533,7 @@ VIEWS_FN.orcamento = function() {
     html += `<tr class="subtotal-row">
       <td class="sticky-col">Subtotal ${g}</td>
       ${subMes.map(v => `<td class="num">${fmt(v)}</td>`).join('')}
-      <td class="num tcol tcol-1">${fmt(sub26)}</td>
-      <td class="num tcol tcol-2">${fmt(sub27)}</td>
-      <td class="num tcol tcol-3">${fmt(subTot)}</td>
+      ${colsTotal('td', fmt(sub26), fmt(sub27), fmt(subTot))}
     </tr>`;
   });
 
@@ -1534,9 +1545,7 @@ VIEWS_FN.orcamento = function() {
   html += `<tr class="total-row">
     <td class="sticky-col"><strong>TOTAL</strong></td>
     ${totalMes.map(v => `<td class="num">${fmt(v)}</td>`).join('')}
-    <td class="num tcol tcol-1">${fmt(totalMes2026)}</td>
-    <td class="num tcol tcol-2">${fmt(totalMes2027)}</td>
-    <td class="num tcol tcol-3">${fmt(totalGeral)}</td>
+    ${colsTotal('td', fmt(totalMes2026), fmt(totalMes2027), fmt(totalGeral))}
   </tr>`;
 
   html += `</tbody></table></div>
@@ -1547,14 +1556,15 @@ VIEWS_FN.orcamento = function() {
 // ----- HISTÓRICO DE LANÇAMENTOS -----
 VIEWS_FN.lancamentos_historico = function() {
   STATE.ui = STATE.ui || {};
-  const fMesD = STATE.ui.hist_filtro_mes_d || '';
+  const naTela = new Set(mesesTela().map(m => m.chave_mes));
+  const fMesD = naTela.has(STATE.ui.hist_filtro_mes_d) ? STATE.ui.hist_filtro_mes_d : '';
   const fGrupoD = STATE.ui.hist_filtro_grupo_d || '';
   const fCatD = STATE.ui.hist_filtro_cat_d || '';
 
   const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   // Filtra despesas
-  let lancD = [...STATE.lancamentos];
+  let lancD = STATE.lancamentos.filter(l => mostra2026() || !l.data.startsWith('2026'));
   if (fMesD) lancD = lancD.filter(l => l.data === fMesD);
   if (fGrupoD) {
     const idsDoGrupo = new Set(STATE.budget_despesas.filter(d => d.grupo === fGrupoD).map(d => d.id));
@@ -1565,7 +1575,7 @@ VIEWS_FN.lancamentos_historico = function() {
 
   // Options de mês (todos os meses do horizonte)
   const mesOpts = (sel) => `<option value="">Todos os meses</option>` +
-    SEMANAS_MES.map(m => `<option value="${m.chave_mes}" ${m.chave_mes === sel ? 'selected' : ''}>${m.mes_nome}</option>`).join('');
+    mesesTela().map(m => `<option value="${m.chave_mes}" ${m.chave_mes === sel ? 'selected' : ''}>${m.mes_nome}</option>`).join('');
 
   // Categorias de despesa agrupadas por "grupo"
   const grupos = [...new Set(STATE.budget_despesas.map(d => d.grupo))];
@@ -1630,7 +1640,7 @@ VIEWS_FN.lancamentos_historico = function() {
         </tr></tfoot>
       </table>`}
       ${fCatD === 'extras_lazer' ? (function(){
-        const mesesParaAnalisar = fMesD ? [fMesD] : SEMANAS_MES.map(m => m.chave_mes);
+        const mesesParaAnalisar = fMesD ? [fMesD] : mesesTela().map(m => m.chave_mes);
         const linhasAbs = [];
         mesesParaAnalisar.forEach(mes => {
           const detalhes = absorvidoDetalhadoMes(mes);
@@ -1761,8 +1771,15 @@ VIEWS_FN.config = function() {
       <div class="form-row">
         <label>Mês ativo</label>
         <select onchange="STATE.config.mes_ativo=this.value; saveState(); render();">
-          ${SEMANAS_MES.map(m => `<option value="${m.chave_mes}" ${m.chave_mes===STATE.config.mes_ativo?'selected':''}>${m.mes_nome}</option>`).join('')}
+          ${mesesTela().map(m => `<option value="${m.chave_mes}" ${m.chave_mes===mesAtivo()?'selected':''}>${m.mes_nome}</option>`).join('')}
         </select>
+      </div>
+      <div class="form-row">
+        <label>Ano anterior</label>
+        <div><label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer;">
+          <input type="checkbox" ${mostra2026() ? 'checked' : ''} onchange="app.toggle2026()" style="width:auto;">
+          Mostrar também 2026
+        </label></div>
       </div>
     </div>
     <div class="section">
@@ -1788,7 +1805,7 @@ VIEWS_FN.config = function() {
       <table>
         <thead><tr><th>Mês</th><th class="num">Dias úteis</th><th class="num">Semanas</th></tr></thead>
         <tbody>
-          ${SEMANAS_MES.map(m => `<tr><td>${m.mes_nome}</td><td class="num">${m.dias_uteis}</td><td class="num">${m.semanas}</td></tr>`).join('')}
+          ${mesesTela().map(m => `<tr><td>${m.mes_nome}</td><td class="num">${m.dias_uteis}</td><td class="num">${m.semanas}</td></tr>`).join('')}
         </tbody>
       </table>
     </div>
@@ -1840,6 +1857,12 @@ const app = {
     const r = await sincronizar({enviarSeVazia: true});
     if (r.mudou) render();
     alert(r.ok ? 'Enviado pra nuvem.' : 'NÃO foi enviado: ' + (r.erro || 'sincronização interrompida') + '. Os dados continuam salvos neste aparelho.');
+  },
+  toggle2026() {
+    STATE.ui = STATE.ui || {};
+    STATE.ui.mostrar_2026 = !STATE.ui.mostrar_2026;
+    saveState();
+    render();
   },
   toggleFiltroMes() {
     STATE.ui = STATE.ui || {};
@@ -2212,7 +2235,7 @@ const app = {
               <table>
                 <thead><tr><th>Mês</th><th class="num">Valor</th></tr></thead>
                 <tbody>
-                  ${SEMANAS_MES.map(m => `<tr>
+                  ${mesesTela().map(m => `<tr>
                     <td>${m.mes_nome}</td>
                     <td><input type="text" inputmode="decimal" class="num" value="${ocMap.has(m.chave_mes) ? formatNum(ocMap.get(m.chave_mes)) : ''}" onfocus="this.value = parseNum(this.value) || ''" onblur="this.value = formatNum(this.value)" onchange="app.modalEditOcorrencia('${d.id}','${m.chave_mes}',parseNum(this.value))" placeholder="—" style="width:100%"></td>
                   </tr>`).join('')}
