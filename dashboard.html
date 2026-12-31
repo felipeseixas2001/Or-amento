@@ -853,76 +853,264 @@ function saveStateLocal() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
 }
 
+// ==========================================================
+// SINCRONIZAÇÃO
+// A nuvem guarda um JSON só, usado por mais de um aparelho. Por isso nunca
+// gravamos por cima às cegas: lemos a nuvem, juntamos item a item, gravamos e
+// relemos. Só é "sincronizado" quando a nuvem relida já contém tudo.
+//
+// STATE._sync.m[chave] = quando o item foi editado; STATE._sync.x[chave] = quando foi apagado.
+// Vale o mais recente. Em empate (ou item sem marca) vale a nuvem.
+// STATE._sync_local = URL com que este aparelho já sincronizou (não vai pra nuvem).
+// ==========================================================
+
+const LISTAS_SYNC = {
+  budget_despesas: ['d', 'id'],
+  budget_receitas: ['o', 'id'],
+  lancamentos: ['l', 'id'],
+  lancamentos_receitas: ['r', 'id'],
+  historico: ['h', 'chave_mes'],
+  historico_pl: ['p', 'data'],
+};
+const PL_SYNC = [['pl_felipe', 'ativos'], ['pl_felipe', 'passivos'], ['pl_manu', 'ativos'], ['pl_manu', 'passivos']];
+const SYNC_INTERVALO_MS = 60000;
+const SYNC_TIMEOUT_MS = 30000;
+const SYNC_TENTATIVAS = 4;
+
+function chavear(lista, nome) {
+  const [prefixo, campo] = LISTAS_SYNC[nome];
+  const mapa = new Map();
+  (lista || []).forEach(item => {
+    let k = prefixo + '|' + item[campo];
+    while (mapa.has(k)) k += '#'; // id repetido não pode sumir com um item
+    mapa.set(k, item);
+  });
+  return mapa;
+}
+
+// chave -> JSON do item; comparar dois índices mostra o que foi editado ou apagado
+function indexar(s) {
+  const idx = new Map();
+  Object.keys(LISTAS_SYNC).forEach(nome => chavear(s[nome], nome).forEach((item, k) => idx.set(k, JSON.stringify(item))));
+  PL_SYNC.forEach(([pl, grupo]) => idx.set(pl + '.' + grupo, JSON.stringify(s[pl]?.[grupo] || [])));
+  idx.set('c|mes_ativo', JSON.stringify(s.config?.mes_ativo));
+  return idx;
+}
+
+function marcasSync(s) {
+  return {m: {...(s._sync?.m || {})}, x: {...(s._sync?.x || {})}};
+}
+
+// Marca o que mudou desde o último save. Devolve false se só mudou a interface.
+function carimbarMudancas() {
+  const novo = indexar(STATE);
+  const {m, x} = marcasSync(STATE);
+  const agora = Date.now();
+  const proxima = k => Math.max(agora, (m[k] || 0) + 1, (x[k] || 0) + 1);
+  let mudou = false;
+  novo.forEach((json, k) => { if (INDICE.get(k) !== json) { m[k] = proxima(k); mudou = true; } });
+  INDICE.forEach((_, k) => { if (!novo.has(k)) { x[k] = proxima(k); mudou = true; } });
+  if (mudou) STATE._sync = {m, x};
+  INDICE = novo;
+  return mudou;
+}
+
+// runMigrations recria no load as categorias originais apagadas; aqui elas voltam a valer como existentes.
+(function() {
+  const {m, x} = marcasSync(STATE);
+  indexar(STATE).forEach((_, k) => { if (x[k] > (m[k] || 0)) m[k] = x[k] + 1; });
+  if (STATE._sync) STATE._sync = {m, x};
+})();
+let INDICE = indexar(STATE);
+
+// Junta o estado local com o JSON da nuvem e devolve o que a nuvem deveria conter.
+// jaSincronizou=false (primeiro contato): item local que nunca foi editado aqui não entra,
+// senão dados antigos deste aparelho ressuscitariam o que já foi apagado.
+function mesclar(local, nuvem, jaSincronizou) {
+  const remoto = runMigrations(JSON.parse(JSON.stringify(nuvem)));
+  const L = marcasSync(local), R = marcasSync(remoto);
+  const m = {...R.m}, x = {...R.x};
+  Object.keys(L.m).forEach(k => { m[k] = Math.max(m[k] || 0, L.m[k]); });
+  Object.keys(L.x).forEach(k => { x[k] = Math.max(x[k] || 0, L.x[k]); });
+  const localVence = k => (L.m[k] || 0) > (R.m[k] || 0);
+
+  const out = {...local, ...remoto};
+  delete out._sync_local;
+  Object.keys(LISTAS_SYNC).forEach(nome => {
+    const doLocal = chavear(local[nome], nome);
+    const daNuvem = chavear(remoto[nome], nome);
+    const itens = [];
+    daNuvem.forEach((item, k) => {
+      if ((x[k] || 0) > (m[k] || 0)) return;
+      itens.push(doLocal.has(k) && localVence(k) ? doLocal.get(k) : item);
+    });
+    doLocal.forEach((item, k) => {
+      if (daNuvem.has(k) || (x[k] || 0) > (m[k] || 0)) return;
+      if (jaSincronizou || L.m[k]) itens.push(item);
+    });
+    out[nome] = itens;
+  });
+  ['pl_felipe', 'pl_manu'].forEach(pl => { out[pl] = {...local[pl], ...remoto[pl]}; });
+  PL_SYNC.forEach(([pl, grupo]) => {
+    if (localVence(pl + '.' + grupo) || !remoto[pl]?.[grupo]) out[pl][grupo] = local[pl][grupo];
+  });
+  // O snapshot de hoje tem os dois PLs: recalcula, senão o de um sairia desatualizado
+  const hoje = new Date().toISOString().slice(0,10);
+  out.historico_pl = out.historico_pl.map(s => {
+    if (s.data !== hoje) return s;
+    const f = plPessoa(out.pl_felipe), mn = plPessoa(out.pl_manu);
+    return {...s, pl_felipe: f, pl_manu: mn, pl_casal: f + mn};
+  });
+
+  out.config = {...local.config, ...remoto.config};
+  if (localVence('c|mes_ativo')) out.config.mes_ativo = local.config.mes_ativo;
+  if (Object.keys(m).length || Object.keys(x).length) out._sync = {m, x};
+  return out;
+}
+
+// JSON com chaves ordenadas, pra comparar conteúdo
+function canonico(v) {
+  if (Array.isArray(v)) return '[' + v.map(canonico).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonico(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+function mesmoConteudo(a, b) {
+  const limpo = o => canonico(JSON.parse(JSON.stringify(o)));
+  return limpo(a) === limpo(b);
+}
+
+async function requisitar(url, opcoes) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {mode: 'cors', signal: ctrl.signal, ...opcoes});
+    if (!res.ok) throw new Error('o servidor respondeu com erro ' + res.status);
+    return (await res.text()).trim();
+  } finally { clearTimeout(t); }
+}
+
+// Devolve o JSON da nuvem, ou null se ela estiver vazia
+async function lerNuvem(url) {
+  const text = await requisitar(url + '?t=' + Date.now(), {method: 'GET'});
+  if (!text || text === 'null' || text === '{}') return null;
+  let dados = null;
+  // O Apps Script devolve página de erro em HTML com status 200
+  try { dados = JSON.parse(text); } catch (_) {}
+  if (!dados || typeof dados !== 'object' || !dados.config) throw new Error('a nuvem não devolveu dados válidos');
+  return dados;
+}
+
+function gravarNuvem(url, dados) {
+  return requisitar(url, {
+    method: 'POST',
+    // text/plain evita preflight CORS no Apps Script
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify(dados),
+  });
+}
+
 let syncTimer = null;
-let syncStatus = 'idle'; // idle | syncing | ok | error | off
-function setSyncStatus(s) { syncStatus = s; atualizarStatusBar(); }
+let syncEmCurso = null;
+let syncHora = '';
+let formSujo = false; // formulário com algo digitado e ainda não salvo
+let syncStatus = 'idle'; // idle | syncing | ok | vazia | error | off
+function setSyncStatus(s) {
+  syncStatus = s;
+  if (s === 'ok') syncHora = new Date().toLocaleTimeString('pt-BR');
+  atualizarStatusBar();
+}
 
 function saveState() {
+  const mudou = carimbarMudancas();
   saveStateLocal();
+  if (!STATE.config?.sync_url) { statusMsg('Salvo local ' + new Date().toLocaleTimeString('pt-BR')); return; }
+  if (!mudou) return; // só interface (abrir grupo, filtro): não há o que enviar
   statusMsg('Salvo local ' + new Date().toLocaleTimeString('pt-BR'));
-  if (STATE.config?.sync_url) {
-    if (syncTimer) clearTimeout(syncTimer);
-    syncTimer = setTimeout(syncUpload, 1500);
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    syncTimer = null;
+    const r = await sincronizar({enviarSeVazia: true});
+    if (r.mudou) render();
+  }, 1500);
+}
+
+// Trocar o STATE redesenha a tela, então espera quem está no meio de uma edição
+function usuarioEditando() {
+  const a = document.activeElement;
+  return formSujo || !!app._plDrag || !!document.querySelector('.modal-overlay')
+    || !!(a && a.id !== 'selMes' && a.matches('input, select, textarea'));
+}
+
+function aplicarNuvem(nuvem, url, inicio) {
+  if (usuarioEditando()) return false; // fica pra próxima sincronização
+  const novo = mesclar(STATE, nuvem, STATE._sync_local === url);
+  novo.ui = STATE.ui;
+  novo.config.sync_url = url;
+  // Com a página em uso, o mês que a outra pessoa abriu não muda o mês desta tela
+  if (!inicio) novo.config.mes_ativo = STATE.config.mes_ativo;
+  novo._sync_local = url;
+  const antes = INDICE;
+  STATE = novo;
+  INDICE = indexar(STATE);
+  saveStateLocal();
+  return antes.size !== INDICE.size || [...INDICE].some(([k, json]) => antes.get(k) !== json);
+}
+
+// Uma sincronização por vez. Devolve {ok, vazia, mudou, erro}; mudou = a tela precisa de render()
+async function sincronizar(opcoes = {}) {
+  while (syncEmCurso) await syncEmCurso;
+  syncEmCurso = executarSync(opcoes);
+  try { return await syncEmCurso; } finally { syncEmCurso = null; }
+}
+
+async function executarSync({inicio = false, enviarSeVazia = false, discreto = false}) {
+  const url = STATE.config?.sync_url;
+  if (!url) { setSyncStatus('off'); return {ok: false}; }
+  if (!discreto) setSyncStatus('syncing');
+  try {
+    for (let i = 0; i < SYNC_TENTATIVAS; i++) {
+      if (i > 1) await new Promise(r => setTimeout(r, 500 * i + Math.random() * 500));
+      const nuvem = await lerNuvem(url);
+      if (STATE.config?.sync_url !== url) return {ok: false}; // trocou a URL ou resetou no meio
+      let dados;
+      if (nuvem) {
+        dados = mesclar(STATE, nuvem, STATE._sync_local === url);
+        if (mesmoConteudo(dados, nuvem)) {
+          const mudou = aplicarNuvem(nuvem, url, inicio);
+          setSyncStatus('ok');
+          return {ok: true, mudou};
+        }
+      } else {
+        if (!enviarSeVazia) { setSyncStatus('vazia'); return {ok: false, vazia: true}; }
+        dados = {...STATE};
+        delete dados._sync_local;
+      }
+      await gravarNuvem(url, dados);
+    }
+    throw new Error('a nuvem não confirmou a gravação');
+  } catch (e) {
+    console.error('sync fail', e);
+    if (STATE.config?.sync_url === url) setSyncStatus('error');
+    return {ok: false, erro: e.message};
   }
 }
 
-async function syncUpload() {
-  if (!STATE.config?.sync_url) { setSyncStatus('off'); return; }
-  setSyncStatus('syncing');
-  try {
-    await fetch(STATE.config.sync_url, {
-      method: 'POST',
-      mode: 'cors',
-      // text/plain evita preflight CORS no Apps Script
-      headers: {'Content-Type': 'text/plain;charset=utf-8'},
-      body: JSON.stringify(STATE),
-    });
-    setSyncStatus('ok');
-  } catch (e) {
-    console.error('sync upload fail', e);
-    setSyncStatus('error');
-  }
-}
-
-async function syncDownload(silencioso) {
-  if (!STATE.config?.sync_url) { setSyncStatus('off'); return false; }
-  setSyncStatus('syncing');
-  try {
-    const res = await fetch(STATE.config.sync_url + '?t=' + Date.now(), {method:'GET', mode:'cors'});
-    const text = (await res.text()).trim();
-    if (!text || text === 'null' || text === '{}') {
-      setSyncStatus('ok');
-      if (!silencioso) alert('A nuvem está vazia. Use "Enviar pra nuvem" uma vez pra subir os dados locais.');
-      return false;
-    }
-    const remote = JSON.parse(text);
-    if (remote && typeof remote === 'object' && remote.config) {
-      // Roda as migrations no JSON vindo da nuvem (que pode estar desatualizado)
-      STATE = runMigrations(remote);
-      saveStateLocal();
-      setSyncStatus('ok');
-      if (!silencioso) statusMsg('Baixado da nuvem');
-      return true;
-    }
-    setSyncStatus('error');
-    return false;
-  } catch (e) {
-    console.error('sync download fail', e);
-    setSyncStatus('error');
-    if (!silencioso) alert('Erro ao baixar da nuvem: ' + e.message);
-    return false;
-  }
+// Traz o que a outra pessoa lançou, e reenvia o que ela possa ter sobrescrito no mesmo instante
+async function sincronizarEmSegundoPlano() {
+  if (document.hidden || syncTimer || syncEmCurso || !STATE.config?.sync_url) return;
+  const r = await sincronizar({discreto: true});
+  if (r.mudou) render();
 }
 
 function atualizarStatusBar() {
   const el = document.getElementById('statusBar');
   if (!el) return;
-  const hora = new Date().toLocaleTimeString('pt-BR');
   const icones = {
     idle: '💾 local apenas',
     syncing: '⏳ sincronizando...',
-    ok: '☁️ sincronizado ' + hora,
-    error: '⚠️ erro de sync — usando local',
+    ok: '☁️ sincronizado ' + syncHora,
+    vazia: '☁️ nuvem vazia — use "Enviar pra nuvem" na Config',
+    error: '⚠️ não sincronizou — salvo só neste aparelho',
     off: '💾 sem nuvem configurada',
   };
   el.textContent = icones[syncStatus] || 'pronto';
@@ -1266,6 +1454,7 @@ function render() {
   const main = document.getElementById('app');
   const view = VIEWS_FN[VIEW_ATUAL] || VIEWS_FN.dashboard;
   main.innerHTML = view();
+  formSujo = false;
 }
 
 function statusMsg(msg) {
@@ -2334,7 +2523,7 @@ VIEWS_FN.config = function() {
         <button class="btn" onclick="app.syncDownloadNow()">⬇️ Baixar da nuvem</button>
         <button class="btn ghost" onclick="app.syncUploadNow()">⬆️ Enviar pra nuvem</button>
       </div>
-      <p class="muted" style="margin-top:8px;font-size:12px">Com a URL preenchida, cada edição sincroniza automaticamente. Se a nuvem estiver vazia (primeira vez), use "Enviar pra nuvem".</p>
+      <p class="muted" style="margin-top:8px;font-size:12px">Com a URL preenchida, cada edição sincroniza automaticamente e é juntada com o que a outra pessoa lançou. Se a nuvem estiver vazia (primeira vez), use "Enviar pra nuvem".</p>
     </div>
     <div class="section">
       <h3>Dados locais</h3>
@@ -2401,17 +2590,22 @@ const app = {
   },
   setSyncUrl(url) {
     STATE.config.sync_url = (url || '').trim();
+    // Outra nuvem: as marcas de edição eram da anterior
+    if (STATE.config.sync_url && STATE._sync_local && STATE.config.sync_url !== STATE._sync_local) delete STATE._sync;
     saveStateLocal();
     setSyncStatus(STATE.config.sync_url ? 'idle' : 'off');
   },
   async syncDownloadNow() {
-    const ok = await syncDownload(false);
-    if (ok) render();
+    const r = await sincronizar({inicio: true});
+    if (r.ok) render();
+    else if (r.vazia) alert('A nuvem está vazia. Use "Enviar pra nuvem" uma vez pra subir os dados locais.');
+    else if (r.erro) alert('Erro ao baixar da nuvem: ' + r.erro);
   },
   async syncUploadNow() {
     if (!STATE.config?.sync_url) { alert('Configure a URL primeiro.'); return; }
-    await syncUpload();
-    alert('Enviado pra nuvem.');
+    const r = await sincronizar({enviarSeVazia: true});
+    if (r.mudou) render();
+    alert(r.ok ? 'Enviado pra nuvem.' : 'NÃO foi enviado: ' + (r.erro || 'sincronização interrompida') + '. Os dados continuam salvos neste aparelho.');
   },
   toggleFiltroMes() {
     STATE.ui = STATE.ui || {};
@@ -2980,7 +3174,9 @@ const app = {
 
   resetarTudo() {
     if (!confirm('ATENÇÃO: apaga lançamentos, PL e volta o orçamento ao padrão. Continuar?')) return;
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     STATE = defaultState();
+    INDICE = indexar(STATE); // reset é só deste aparelho: não pode virar exclusão na nuvem
     saveState();
     render();
   },
@@ -3319,16 +3515,17 @@ document.addEventListener('mouseout', (e) => {
   if (tooltip) tooltip.style.display = 'none';
 });
 
-// Init: renderiza e tenta baixar da nuvem se configurado
+document.addEventListener('input', (e) => { if (e.target.closest('form')) formSujo = true; });
+document.addEventListener('visibilitychange', sincronizarEmSegundoPlano);
+setInterval(sincronizarEmSegundoPlano, SYNC_INTERVALO_MS);
+
+// Init: renderiza e sincroniza com a nuvem se configurado
 render();
 if (STATE.config?.sync_url) {
-  syncDownload(true).then(baixou => { if (baixou) render(); });
+  sincronizar({inicio: true}).then(r => { if (r.mudou) render(); });
 } else {
   setSyncStatus('off');
 }
 </script>
 </body>
 </html>
-
-
-
