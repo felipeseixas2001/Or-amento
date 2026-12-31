@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orçamento">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Orçamento do Casal</title>
 <style>
 :root {
@@ -13,478 +21,456 @@
   --text: #e6eaf5;
   --muted: #8a93b0;
   --accent: #60a5fa;
+  --accent2: #2f6fe0;
   --good: #34d399;
   --warn: #fbbf24;
   --bad: #f87171;
-  --purple: #a78bfa;
+  --nav-h: 62px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; overflow-y: scroll; }
+* { scrollbar-width: thin; scrollbar-color: #2a3454 transparent; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
+  min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
 }
-header {
-  background: var(--bg2);
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-header h1 { font-size: 16px; font-weight: 700; color: var(--accent); flex: 1; }
-header select, header button {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-header select:hover, header button:hover { border-color: var(--accent); }
-nav {
-  background: var(--bg2);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-nav button {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  padding: 12px 14px;
-  white-space: nowrap;
-  cursor: pointer;
-  font-size: 13px;
-  border-bottom: 2px solid transparent;
-  transition: all 0.15s;
-}
-nav button:hover { color: var(--text); }
-nav button.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-}
-main { padding: 16px; max-width: 1400px; margin: 0 auto; padding-bottom: 80px; }
-h2 { font-size: 20px; margin-bottom: 16px; }
-h3 { font-size: 16px; margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
-
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
-.card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px 16px;
-}
-.card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-.card .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
-.card .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.card.good .value { color: var(--good); }
-.card.bad .value { color: var(--bad); }
-.card.warn .value { color: var(--warn); }
-
-.section { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
-th { background: var(--bg3); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-tr:hover td { background: rgba(255,255,255,0.02); }
-.matrix tr.subtotal-row:hover td, .matrix tr.total-row:hover td, .matrix tr.group-header:hover td { background: unset; }
-.matrix tr.subtotal-row:hover td { background: #1a2540; }
-.matrix tr.subtotal-row:hover td.tcol { background: #243a60; }
-.matrix tr.total-row:hover td { background: #253252; }
-.matrix tr.total-row:hover td.tcol { background: #34466e; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-td input, td select {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text);
-  padding: 4px 6px;
-  border-radius: 4px;
-  font-size: 13px;
-  width: 100%;
-}
-td input:hover, td select:hover { border-color: var(--border); }
-td input:focus, td select:focus { border-color: var(--accent); outline: none; background: var(--bg3); }
-td input[type=number], td input.num { text-align: right; }
-
-.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-.badge.mensal { background: rgba(96,165,250,0.15); color: var(--accent); }
-.badge.data { background: rgba(251,191,36,0.15); color: var(--warn); }
-.badge.semanal { background: rgba(52,211,153,0.15); color: var(--good); }
-.badge.ok { background: rgba(52,211,153,0.15); color: var(--good); }
-.badge.alerta { background: rgba(251,191,36,0.15); color: var(--warn); }
-.badge.estouro { background: rgba(248,113,113,0.15); color: var(--bad); }
-
-.btn {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn:hover { opacity: 0.9; }
-.btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
-.btn.danger { background: var(--bad); }
-.btn-small { padding: 4px 10px; font-size: 12px; }
-
-.form-row { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
-.form-row label { color: var(--muted); font-size: 13px; }
-.form-row input, .form-row select, .form-row textarea {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 14px;
-  width: 100%;
-  font-family: inherit;
-}
-.form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: var(--accent); outline: none; }
-
-.gavetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.gaveta {
-  background: var(--bg2);
-  border: 2px solid var(--border);
-  border-radius: 10px;
-  padding: 20px;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.2s;
-}
-.gaveta:hover, .gaveta.active { border-color: var(--accent); background: var(--bg3); }
-.gaveta h3 { color: var(--text); margin: 0 0 4px; }
-.gaveta .sub { color: var(--muted); font-size: 12px; }
-
-.bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; margin-top: 4px; }
-.bar-fill { height: 100%; background: var(--good); transition: width 0.3s; }
-.bar-fill.warn { background: var(--warn); }
-.bar-fill.bad { background: var(--bad); }
-
-.alert {
-  padding: 10px 14px;
-  border-radius: 6px;
-  font-size: 13px;
-  margin-bottom: 8px;
-  border-left: 3px solid var(--warn);
-  background: rgba(251,191,36,0.08);
-}
-.alert.bad { border-left-color: var(--bad); background: rgba(248,113,113,0.08); }
-.alert.ok { border-left-color: var(--good); background: rgba(52,211,153,0.08); }
-
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
 .muted { color: var(--muted); }
-.num-good { color: var(--good); font-variant-numeric: tabular-nums; }
-.num-bad { color: var(--bad); font-variant-numeric: tabular-nums; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num-good { color: var(--good); }
+.num-bad { color: var(--bad); }
+.num-warn { color: var(--warn); }
+.so-cel { display: none !important; }
 
-footer {
-  position: fixed;
-  bottom: 0; left: 0; right: 0;
+/* ===== Cabeçalho e menu ===== */
+header {
+  position: sticky; top: 0; z-index: 20;
   background: var(--bg2);
-  border-top: 1px solid var(--border);
-  padding: 8px 16px;
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  font-size: 12px;
-}
-
-@media (max-width: 640px) {
-  main { padding: 12px; }
-  .form-row { grid-template-columns: 1fr; gap: 4px; }
-  .form-row label { font-size: 11px; }
-  table { font-size: 12px; }
-  th, td { padding: 6px 8px; }
-}
-
-/* Sub-tabs dentro de uma view */
-.subtabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
+  padding: calc(8px + var(--safe-t)) 24px 8px;
+  display: flex; align-items: center; gap: 20px;
 }
-.subtab {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  padding: 10px 18px;
-  cursor: pointer;
-  font-size: 14px;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  font-family: inherit;
-  transition: color 0.15s;
+.marca { display: flex; flex-direction: column; min-width: 0; }
+.marca h1 { font-size: 15px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.status {
+  background: none; border: none; padding: 0; text-align: left;
+  font-size: 11px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
-.subtab:hover { color: var(--text); }
-.subtab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
+.status.error, .status.vazia { color: var(--warn); }
+nav { display: flex; gap: 4px; flex: 1; justify-content: center; align-items: center; }
+nav button {
+  background: transparent; border: none; color: var(--muted);
+  padding: 8px 14px; border-radius: 8px;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
 }
+nav button .bola { display: flex; }
+nav button svg { width: 18px; height: 18px; flex: none; }
+nav button:hover { color: var(--text); background: var(--bg3); }
+nav button.active { color: var(--accent); background: rgba(96,165,250,.12); }
+nav button.lancar { order: 9; margin-left: 12px; background: var(--accent2); color: #fff; }
+nav button.lancar:hover, nav button.lancar.active { background: #3b82f6; color: #fff; }
+.mes { display: flex; align-items: center; gap: 4px; flex: none; }
+.mes button {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-size: 18px; line-height: 1;
+}
+.mes button:hover:not(:disabled) { border-color: var(--accent); }
+.mes button:disabled { opacity: .35; cursor: default; }
+.mes select {
+  height: 36px; border-radius: 8px; padding: 0 10px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-weight: 700; font-size: 14px; cursor: pointer;
+}
+main { padding: 20px 24px 48px; max-width: 1280px; margin: 0 auto; }
+.titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 
-/* ===== Matriz horizontal (Orçamento) ===== */
+/* ===== Botões ===== */
+.btn {
+  background: var(--accent2); color: #fff; border: 1px solid transparent;
+  padding: 10px 16px; border-radius: 10px;
+  font-size: 14px; font-weight: 600; min-height: 42px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover { background: #3b82f6; }
+.btn.ghost { background: transparent; border-color: var(--border); color: var(--text); }
+.btn.ghost:hover { border-color: var(--accent); background: transparent; }
+.btn.danger { background: var(--bad); color: #1b0d0d; }
+.btn.perigo { background: transparent; border-color: rgba(248,113,113,.45); color: var(--bad); }
+.btn.perigo:hover { background: rgba(248,113,113,.12); }
+.btn.cheio { width: 100%; min-height: 50px; font-size: 16px; }
+.btn-small { padding: 6px 12px; font-size: 13px; min-height: 34px; }
+.link { background: none; border: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 6px 0; text-align: left; }
+
+/* ===== Indicadores do Resumo ===== */
+.kpis { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; min-width: 0; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; }
+button.kpi:hover { border-color: var(--accent); }
+.kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+.kpi .value { font-size: 24px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.kpi.hero .topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.kpi.hero .value { font-size: 30px; }
+.kpi.hero .de { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; padding-bottom: 5px; }
+.kpi.hero .pe { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 14px; }
+.kpi.hero .pe b { font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+.kpi.hero .bar { height: 8px; }
+.bar-fill { height: 100%; background: var(--good); border-radius: 99px; }
+.bar-fill.alerta, .bar-fill.warn { background: var(--warn); }
+.bar-fill.estouro, .bar-fill.bad { background: var(--bad); }
+.bar-fill.cheio { background: var(--accent); }
+
+.chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; padding: 7px 14px; border-radius: 99px;
+  background: var(--bg2); border: 1px solid var(--border);
+  font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap;
+}
+.chip:hover { color: var(--text); }
+.chip.active { background: rgba(96,165,250,.15); border-color: var(--accent); color: var(--accent); }
+
+.badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.badge.ok { background: rgba(52,211,153,.14); color: var(--good); }
+.badge.alerta { background: rgba(251,191,36,.14); color: var(--warn); }
+.badge.estouro { background: rgba(248,113,113,.16); color: var(--bad); }
+.badge.cheio { background: rgba(96,165,250,.16); color: var(--accent); }
+
+/* ===== Blocos com linhas (Resumo, Lançamentos, Orçamento do mês) ===== */
+.bloco { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.cols, .cab, .linha {
+  display: grid; align-items: center; gap: 4px 14px;
+  grid-template-columns: minmax(170px, 2.2fr) minmax(110px, 1.4fr) 96px 96px 96px 96px;
+  padding: 9px 16px;
+}
+.cols { background: var(--bg3); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 700; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.cab { width: 100%; cursor: pointer; background: var(--bg3); font-weight: 700; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; user-select: none; }
+.cab .num { color: var(--text); font-size: 13px; letter-spacing: 0; }
+.cab small, .cab .l-nome small { display: inline; color: var(--muted); font-weight: 600; font-size: 12px; margin-left: 4px; }
+.seta { display: inline-block; width: 16px; }
+.linha { border-top: 1px solid var(--border); cursor: pointer; font-size: 13.5px; }
+.linha:hover, .lanc:hover, .orc-linha:hover { background: rgba(255,255,255,.035); }
+.l-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-nome small { display: block; color: var(--muted); font-size: 11.5px; white-space: normal; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.vazio { padding: 28px 16px; text-align: center; color: var(--muted); }
+
+.lanc-cols, .lanc {
+  display: grid; align-items: center; gap: 2px 14px;
+  grid-template-columns: 70px minmax(150px, 1.5fr) minmax(120px, 2fr) 90px 104px 28px;
+  padding: 9px 16px;
+}
+.lanc-cols { background: var(--bg3); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+.lanc { border-top: 1px solid var(--border); cursor: pointer; font-size: 13.5px; }
+.lanc > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-val { font-weight: 700; }
+.la-ed { color: var(--muted); text-align: right; }
+.sep { display: flex; justify-content: space-between; padding: 7px 16px; background: var(--bg3); border-top: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+.sep span { color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.total-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: #253252; border-top: 2px solid var(--accent); font-weight: 700; }
+.total-bar b { color: var(--good); font-size: 16px; font-variant-numeric: tabular-nums; }
+@media (min-width: 761px) { .total-bar.alinhada { padding-right: 58px; } }
+/* Lista sempre no formato estreito (coluna ao lado do formulário) */
+.compacta .lanc, .compacta .lanc-cols { grid-template-columns: 1fr auto; padding: 10px 14px; }
+.compacta .so-pc { display: none !important; }
+.compacta .so-cel { display: block !important; }
+.compacta .la-cat { grid-column: 1; grid-row: 1; font-weight: 600; }
+.compacta .la-val { grid-column: 2; grid-row: 1; }
+.compacta .la-meta { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+
+.filtros { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 8px; margin-bottom: 12px; align-items: center; }
+.orc-linha { display: grid; grid-template-columns: 1fr auto 14px; gap: 10px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--border); cursor: pointer; font-size: 14px; }
+.orc-linha .zero { color: var(--muted); }
+.orc-linha i { color: var(--muted); font-style: normal; }
+.orc-mais { display: block; width: 100%; background: none; border: none; border-top: 1px solid var(--border); padding: 10px 16px; text-align: left; color: var(--muted); font-size: 13px; }
+.orc-mais:hover { color: var(--text); }
+.estreita { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+/* ===== Formulários ===== */
+.cartao { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+.cartao > h3 { margin-bottom: 12px; }
+.cartao p { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-width: 0; }
+.campo > label, .rot { font-size: 12px; color: var(--muted); font-weight: 600; }
+.in {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+  padding: 9px 12px; border-radius: 10px; font-size: 15px;
+  width: 100%; min-height: 44px; min-width: 0;
+}
+.in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(96,165,250,.18); }
+.in::placeholder { color: #66708e; }
+select.in {
+  appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a93b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seg { display: flex; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; min-height: 44px; }
+.seg label { flex: 1; position: relative; display: flex; min-width: 0; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.seg span, .seg button {
+  flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 6px 8px; border-radius: 8px; border: none; background: none;
+  font-weight: 600; font-size: 13.5px; color: var(--muted); line-height: 1.2; min-width: 0;
+}
+.seg input:checked + span, .seg button.active { background: var(--accent2); color: #fff; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); }
+.seg.auto { display: inline-flex; }
+.seg.auto button { flex: none; padding: 6px 14px; }
+.dica { font-size: 12.5px; color: var(--muted); }
+.check { display: inline-flex; gap: 10px; align-items: center; cursor: pointer; font-size: 14px; min-height: 44px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent2); }
+
+.tela-lancar { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.tela-lancar .cartao { margin-bottom: 0; }
+.tela-lancar .recentes { padding: 0; overflow: hidden; }
+.tela-lancar .recentes h3 { padding: 14px 16px 10px; margin: 0; }
+.valor-grande {
+  display: flex; align-items: center; gap: 10px; margin: 12px 0 16px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; padding: 4px 16px; cursor: text;
+}
+.valor-grande:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(96,165,250,.18); }
+.valor-grande span { color: var(--muted); font-size: 20px; font-weight: 700; }
+.valor-grande input {
+  flex: 1; min-width: 0; width: 100%; background: none; border: none; outline: none;
+  font-size: 34px; font-weight: 800; padding: 6px 0; font-variant-numeric: tabular-nums;
+}
+.valor-grande input::placeholder { color: #55607f; }
+.cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.cat {
+  padding: 9px 12px; border-radius: 10px; min-height: 40px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-size: 14px; text-align: left; line-height: 1.2;
+}
+.cat:hover { border-color: var(--accent); }
+.cat small { color: var(--muted); font-size: 11px; margin-left: 6px; }
+.cat-grupo {
+  display: flex; align-items: center; gap: 4px; width: 100%;
+  background: none; border: none; border-top: 1px solid var(--border);
+  padding: 12px 0 8px; margin-top: 8px;
+  font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; text-align: left;
+}
+.cat-grupo small { color: var(--muted); margin-left: 4px; }
+.cat-rot { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 10px; }
+.cat-sel {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
+  background: rgba(96,165,250,.12); border: 1px solid var(--accent); border-radius: 12px;
+  padding: 8px 14px; text-align: left;
+}
+.cat-sel .ok { color: var(--accent); font-weight: 800; font-size: 18px; }
+.cat-sel .n { flex: 1; min-width: 0; }
+.cat-sel b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.cat-sel small { color: var(--muted); font-size: 12px; }
+.cat-sel .tr { color: var(--accent); font-size: 13px; font-weight: 600; }
+.cat-dica { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); min-height: 30px; }
+.chip-usar { background: var(--bg3); border: 1px solid var(--border); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.chip-usar:hover { border-color: var(--accent); }
+.parc { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+.parc .n { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.parc .n .in { width: 76px; text-align: center; }
+#parcelas-preview, #edit-parcelas-preview { font-size: 13px; color: var(--muted); min-height: 18px; margin-bottom: 14px; }
+
+/* ===== Matriz do ano (Orçamento) ===== */
 .matrix-wrap {
-  overflow: auto;
-  max-height: 75vh;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg2);
-  scrollbar-gutter: stable;
+  overflow: auto; max-height: calc(100vh - 232px); max-height: calc(100dvh - 232px);
+  border: 1px solid var(--border); border-radius: 14px; background: var(--bg2);
 }
-.matrix-wrap::-webkit-scrollbar {
-  height: 12px;
-  width: 12px;
-}
-.matrix-wrap::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-.matrix-wrap::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 6px;
-  border: 2px solid var(--bg);
-}
-.matrix-wrap::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-}
-.matrix-wrap::-webkit-scrollbar-corner {
-  background: var(--bg);
-}
-.matrix { font-size: 12px; border-collapse: separate; border-spacing: 0; }
-.matrix th, .matrix td { padding: 6px 10px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.matrix-wrap::-webkit-scrollbar { height: 12px; width: 12px; }
+.matrix-wrap::-webkit-scrollbar-track, .matrix-wrap::-webkit-scrollbar-corner { background: var(--bg); }
+.matrix-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; border: 2px solid var(--bg); }
+.matrix { width: 100%; font-size: 12.5px; border-collapse: separate; border-spacing: 0; }
+.matrix th, .matrix td { padding: 7px 10px; white-space: nowrap; border-bottom: 1px solid var(--border); text-align: left; }
+.matrix th.num, .matrix td.num { text-align: right; }
 .matrix thead th {
-  position: sticky; top: 0;
-  background: var(--bg3);
-  z-index: 3;
-  font-weight: 600;
-  font-size: 11px;
+  position: sticky; top: 0; z-index: 3; background: var(--bg3);
+  color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
 }
+.matrix thead th.atual { color: var(--accent); }
 .matrix td.sticky-col, .matrix th.sticky-col {
-  position: sticky; left: 0;
-  background: var(--bg2);
-  z-index: 2;
+  position: sticky; left: 0; z-index: 2; background: var(--bg2);
   border-right: 2px solid var(--border);
-  min-width: 220px;
-  max-width: 260px;
+  min-width: 220px; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
 }
-.matrix thead th.sticky-col { background: var(--bg3); z-index: 4; }
+.matrix thead th.sticky-col { background: var(--bg3); z-index: 5; }
+.matrix tbody tr:hover td { background: #19213a; }
 .matrix .group-header td {
-  background: var(--bg3);
-  font-weight: 700;
-  color: var(--accent);
-  padding: 10px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  background: var(--bg3) !important; font-weight: 700; color: var(--accent); cursor: pointer;
+  padding: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
+  position: sticky; left: 0;
 }
-/* Totais travados à direita (opacos pra não vazar texto de trás) */
 .matrix td.tcol, .matrix th.tcol {
-  background: #1e2740;
-  font-weight: 700;
-  min-width: 110px;
-  max-width: 110px;
-  position: sticky;
-  z-index: 2;
-  font-variant-numeric: tabular-nums;
+  position: sticky; right: 0; z-index: 2;
+  background: #1e2740; color: var(--accent); font-weight: 700;
+  min-width: 104px; border-left: 2px solid var(--border);
 }
-.matrix td.tcol, .matrix th.tcol { right: 0; color: var(--accent); border-left: 2px solid var(--border); }
-.matrix thead th.tcol { z-index: 4; background: #2a3454; }
-
-/* Linha de subtotal — azul médio */
-.matrix .subtotal-row td {
-  background: #1a2540;
-  color: var(--text);
-  font-weight: 600;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.matrix .subtotal-row td.tcol { background: #243a60; }
-.matrix .subtotal-row td.sticky-col {
-  background: #1a2540;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-/* Linha total geral — destaque mais forte */
+.matrix thead th.tcol { z-index: 5; background: #2a3454; }
+.matrix .subtotal-row td { background: #1a2540 !important; font-weight: 600; }
+.matrix .subtotal-row td.sticky-col { color: var(--accent); font-weight: 700; }
+.matrix .subtotal-row td.tcol { background: #243a60 !important; }
 .matrix .total-row td {
-  background: #253252;
-  color: var(--text);
-  font-weight: 700;
-  font-size: 13px;
-  border-top: 2px solid var(--accent);
+  position: sticky; bottom: 0; z-index: 4;
+  background: #253252 !important; font-weight: 700; font-size: 13px;
+  border-top: 2px solid var(--accent); border-bottom: none;
 }
-.matrix .total-row td.sticky-col {
-  background: #253252;
-  color: var(--accent);
-  font-size: 13px;
-}
-.matrix .total-row td.tcol { background: #34466e; color: var(--good); font-size: 14px; }
-.matrix a.cat-link {
-  color: var(--text);
-  text-decoration: none;
-  cursor: pointer;
-  display: inline-block;
-}
+.matrix .total-row td.sticky-col { color: var(--accent); z-index: 6; }
+.matrix .total-row td.tcol { background: #34466e !important; color: var(--good); font-size: 14px; z-index: 6; }
+.matrix a.cat-link { color: var(--text); text-decoration: none; cursor: pointer; }
 .matrix a.cat-link:hover { color: var(--accent); }
-.matrix .zero { color: var(--muted); opacity: 0.4; }
-.matrix input.cell-edit {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text);
-  padding: 2px 4px;
-  width: 80px;
-  text-align: right;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  border-radius: 3px;
-}
-.matrix input.cell-edit:hover { border-color: var(--border); }
-.matrix input.cell-edit:focus { border-color: var(--accent); background: var(--bg3); outline: none; }
+.matrix .zero { color: var(--muted); opacity: .4; }
 
-/* ===== Modal ===== */
+/* ===== Janelas ===== */
 .modal-overlay {
-  position: fixed; inset: 0;
-  background: rgba(0,0,0,0.75);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 100;
-  padding: 16px;
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .modal {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  max-width: 700px;
-  width: 100%;
-  max-height: 90vh;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 16px;
+  max-width: 620px; width: 100%; max-height: 90vh; max-height: 90dvh;
   display: flex; flex-direction: column;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  box-shadow: 0 10px 40px rgba(0,0,0,.5);
 }
-.modal-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-  display: flex; justify-content: space-between; align-items: center;
-}
-.modal-header h3 { color: var(--accent); margin: 0; }
-.modal-header button {
-  background: transparent; border: none; color: var(--muted);
-  font-size: 20px; cursor: pointer; line-height: 1;
-}
-.modal-header button:hover { color: var(--bad); }
-.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
-.modal-footer {
-  padding: 12px 20px;
-  border-top: 1px solid var(--border);
-  display: flex; gap: 8px; justify-content: flex-end;
-}
-.modal-body table { font-size: 12px; }
-.modal-body h4 { margin: 16px 0 8px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
-.tipo-info strong { color: var(--accent); }
-.tipo-info .ex { color: var(--muted); font-style: italic; margin-top: 8px; display: block; font-size: 11px; }
-.tipo-regras { margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--border); }
-.tipo-regras .regra { margin: 4px 0; font-size: 12px; }
-.regra-label { font-weight: 700; display: inline-block; min-width: 88px; }
-.regra-estourou { color: var(--bad); }
-.regra-faltou { color: var(--good); }
+.modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.modal-header h3 { color: var(--text); font-size: 16px; text-transform: none; letter-spacing: 0; }
+.modal-header button { background: var(--bg3); border: none; color: var(--muted); width: 36px; height: 36px; border-radius: 50%; font-size: 16px; line-height: 1; flex: none; }
+.modal-header button:hover { color: var(--text); }
+.modal-body { padding: 18px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
+.modal-footer { padding: 12px 18px calc(12px + var(--safe-b)); border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
+.modal-footer .esp { flex: 1; }
+.aviso { font-size: 13px; padding: 10px 12px; background: rgba(96,165,250,.1); border: 1px solid rgba(96,165,250,.4); border-radius: 10px; margin-bottom: 14px; }
+.meses-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mes-in { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; min-width: 0; }
+.mes-in .in { text-align: right; padding: 8px 10px; }
+.rodape-campo { display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
 
-/* Chips de tipo */
-.tipo-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip-tipo {
-  position: relative;
-  padding: 7px 12px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  cursor: pointer;
-  font-size: 13px;
-  font-family: inherit;
-  user-select: none;
-  transition: all 0.15s;
+#toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 200;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  background: #0f1629; border: 1px solid var(--border); border-radius: 12px;
+  padding: 11px 18px; font-size: 14px; font-weight: 600; text-align: center;
+  max-width: calc(100vw - 32px); box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  transition: opacity .18s, transform .18s;
 }
-.chip-tipo:hover { border-color: var(--accent); }
-.chip-tipo.active {
-  background: rgba(96,165,250,0.2);
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 600;
-}
-.chip-tipo .chip-tooltip {
-  position: fixed;
-  width: 340px;
-  background: var(--bg);
-  border: 1px solid var(--accent);
-  padding: 12px 14px;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text);
-  text-align: left;
-  display: none;
-  z-index: 9999;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
-  white-space: normal;
-  font-weight: 400;
-  pointer-events: none;
-}
-.chip-tipo .chip-tooltip strong { color: var(--accent); }
-.chip-tipo .chip-tooltip .ex { color: var(--muted); font-style: italic; margin-top: 8px; display: block; font-size: 11px; }
-@media (max-width: 640px) {
-  .chip-tipo .chip-tooltip { width: 260px; }
-}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast.erro { border-color: var(--bad); color: #ffd7d7; }
 
-/* Cabeçalho de grupo no Dashboard — mostra totais por grupo */
-tr.dash-grupo-header { background: var(--bg3); cursor: pointer; }
-tr.dash-grupo-header td {
-  font-weight: 700;
-  color: var(--accent);
-  padding: 10px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-tr.dash-grupo-header:hover td { background: #243a60; }
+details.cartao > summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; list-style-position: inside; }
+.tabela { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+.tabela th, .tabela td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+.tabela th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.tabela .num { text-align: right; }
+.passos { margin: 8px 0 0 18px; font-size: 13.5px; color: var(--text); }
+.passos li { margin: 4px 0; }
+.botoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
-/* Linha de Total no rodapé das tabelas de Histórico */
-tr.hist-total-row td {
-  background: #253252;
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 14px;
-  border-top: 2px solid var(--accent);
-  border-bottom: none;
-  padding: 10px;
+/* ===== Celular ===== */
+@media (max-width: 760px) {
+  .so-pc { display: none !important; }
+  .so-cel { display: block !important; }
+  h2 { font-size: 18px; }
+  header { padding: calc(8px + var(--safe-t)) 12px 8px; gap: 10px; justify-content: space-between; }
+  .marca { flex: 1; }
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    height: calc(var(--nav-h) + var(--safe-b)); padding: 0 4px var(--safe-b);
+    background: var(--bg2); border-top: 1px solid var(--border);
+    justify-content: space-around; align-items: stretch; gap: 0;
+  }
+  nav button {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 8px 2px 6px; border-radius: 0; font-size: 10.5px;
+  }
+  nav button svg { width: 22px; height: 22px; }
+  nav button:hover, nav button.active { background: transparent; }
+  nav button.lancar, nav button.lancar:hover, nav button.lancar.active { order: 0; margin: 0; background: transparent; color: var(--text); }
+  nav button.lancar .bola {
+    width: 52px; height: 52px; margin-top: -24px; border-radius: 50%;
+    background: var(--accent2); border: 4px solid var(--bg);
+    align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(47,111,224,.5);
+  }
+  nav button.lancar svg { width: 26px; height: 26px; color: #fff; }
+  nav button.lancar.active { color: var(--accent); }
+  main { padding: 14px 12px calc(var(--nav-h) + var(--safe-b) + 28px); }
+  .titulo { margin-bottom: 12px; }
+
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .kpi { padding: 12px 14px; }
+  .kpi.hero { grid-column: 1 / -1; }
+  .kpi .value { font-size: 20px; }
+  .kpi.hero .value { font-size: 28px; }
+
+  .cab, .linha { grid-template-columns: 1fr auto; padding: 10px 14px; gap: 5px 12px; }
+  .linha .l-nome { grid-column: 1; grid-row: 1; font-weight: 600; }
+  .linha .l-m1 { grid-column: 2; grid-row: 1; }
+  .linha .l-bar { grid-column: 1; grid-row: 2; }
+  .linha .l-m2 { grid-column: 2; grid-row: 2; font-size: 12px; }
+
+  .lanc { grid-template-columns: 1fr auto; padding: 10px 14px; }
+  .la-cat { grid-column: 1; grid-row: 1; font-weight: 600; }
+  .la-val { grid-column: 2; grid-row: 1; }
+  .la-meta { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+  .filtros { grid-template-columns: 1fr 1fr; }
+  .filtros .seg { grid-column: 1 / -1; display: flex; }
+  .filtros .seg button { flex: 1; }
+  .orc-linha { padding: 12px 14px; }
+
+  .cartao { padding: 14px; }
+  .in { font-size: 16px; }
+  .tela-lancar { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .valor-grande { margin: 10px 0 14px; }
+
+  .matrix-wrap { max-height: calc(100vh - 300px); max-height: calc(100dvh - 300px); border-radius: 12px; }
+  .matrix { font-size: 12px; }
+  .matrix th, .matrix td { padding: 7px 8px; }
+  .matrix td.sticky-col, .matrix th.sticky-col { min-width: 128px; max-width: 128px; }
+  .matrix td.tcol, .matrix th.tcol { right: auto; min-width: 84px; }
+
+  .modal-overlay { padding: 0; align-items: flex-end; }
+  .modal { max-width: none; border-radius: 18px 18px 0 0; border-bottom: none; max-height: 94vh; max-height: 94dvh; }
+  .modal-body { padding: 14px; }
+  .modal-footer { padding: 10px 14px calc(10px + var(--safe-b)); }
+  .meses-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #toast { bottom: calc(var(--nav-h) + var(--safe-b) + 14px); }
 }
-tr.hist-total-row td.num { color: var(--good); font-variant-numeric: tabular-nums; }
-tr.hist-total-row:hover td { background: #253252; }
+@media (max-width: 380px) {
+  .seg span, .seg button { font-size: 12.5px; padding: 6px 4px; }
+}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>💰 Orçamento do Casal</h1>
-  <select id="selMes"></select>
+  <div class="marca">
+    <h1>Orçamento do Casal</h1>
+    <button type="button" class="status" id="statusBar" onclick="app.syncAgora()" title="Sincronizar agora">Pronto</button>
+  </div>
+  <nav id="nav" aria-label="Telas"></nav>
+  <div class="mes">
+    <button type="button" id="mesAnt" onclick="app.mudarMes(-1)" aria-label="Mês anterior">‹</button>
+    <select id="selMes" aria-label="Mês da tela"></select>
+    <button type="button" id="mesProx" onclick="app.mudarMes(1)" aria-label="Próximo mês">›</button>
+  </div>
 </header>
 
-<nav id="nav"></nav>
 <main id="app"></main>
 <div id="modal-container"></div>
-
-<footer>
-  <span class="muted" id="statusBar">Pronto</span>
-  <button class="btn btn-small ghost" onclick="app.resetarTudo()">🔄 Resetar tudo</button>
-</footer>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // ==========================================================
@@ -510,14 +496,73 @@ function mesesAno(ano) {
   return SEMANAS_MES.filter(m => m.ano === ano).map(m => m.chave_mes);
 }
 
-// Filtro de visualização — retorna os meses a mostrar na matriz de orçamento
-function getMesesVisiveis() {
-  return STATE.ui?.filtrar_mes ? SEMANAS_MES.filter(m => m.chave_mes >= mesAtivo()) : SEMANAS_MES;
+// Calendário sem fim: 2027 vem da tabela acima (igual à planilha); os outros meses são calculados
+const MES_INICIAL = SEMANAS_MES[0].chave_mes;
+const NOMES_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const CACHE_MES = new Map(SEMANAS_MES.map(m => [m.chave_mes, m]));
+
+function mesInfo(chave) {
+  if (CACHE_MES.has(chave)) return CACHE_MES.get(chave);
+  const p = /^(\d{4})-(\d{2})$/.exec(chave || '');
+  if (!p || +p[2] < 1 || +p[2] > 12) return null;
+  const ano = +p[1], mes = +p[2], dias = new Date(ano, mes, 0).getDate();
+  const conta = [0, 0, 0, 0, 0, 0, 0];
+  for (let dia = 1; dia <= dias; dia++) conta[new Date(ano, mes - 1, dia).getDay()]++;
+  const info = {
+    chave_mes: chave, ano, mes, mes_nome: NOMES_MES[mes - 1] + '-' + String(ano).slice(2),
+    dias_uteis: dias - conta[0] - conta[6],
+    // Mesma regra da tabela de 2027: 5 semanas quando o mês tem 5 sábados ou 5 domingos
+    semanas: Math.max(conta[0], conta[6]) >= 5 ? 5 : 4,
+  };
+  CACHE_MES.set(chave, info);
+  return info;
 }
 
-// Mês aberto na tela: se o salvo não existe no calendário, abre o primeiro mês
+function somaMes(chave, n) {
+  const [ano, mes] = chave.split('-').map(Number);
+  const total = ano * 12 + (mes - 1) + n;
+  return Math.floor(total / 12) + '-' + String(total % 12 + 1).padStart(2, '0');
+}
+
+function mesHoje() {
+  const hoje = new Date();
+  return hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0');
+}
+
+// Mês aberto na tela. É de cada aparelho (não vai pra nuvem) e começa sempre no mês corrente.
+let MES_TELA = null;
+let mesEscolhido = false;
+
+function mesInicialTela() {
+  const hoje = mesHoje();
+  return hoje < MES_INICIAL ? MES_INICIAL : hoje;
+}
+
 function mesAtivo() {
-  return (SEMANAS_MES.find(m => m.chave_mes === STATE.config.mes_ativo) || SEMANAS_MES[0]).chave_mes;
+  if (!MES_TELA) MES_TELA = mesInicialTela();
+  return MES_TELA;
+}
+
+// As telas oferecem os meses até dezembro do último ano com algo: o ano seguinte aparece
+// a partir de outubro, ou antes se já houver parcela, limite ou a tela estiver nele.
+function ultimoAno() {
+  let ano = Math.max(SEMANAS_MES[SEMANAS_MES.length - 1].ano, +somaMes(mesHoje(), 3).slice(0, 4), +mesAtivo().slice(0, 4));
+  const ve = chave => { const a = +String(chave).slice(0, 4); if (a > ano && a < 2100) ano = a; };
+  STATE.lancamentos.forEach(l => ve(l.data));
+  STATE.budget_despesas.forEach(d => (d.ocorrencias || []).forEach(o => { if (o.valor) ve(o.chave_mes); }));
+  return ano;
+}
+
+function calendario() {
+  const fim = ultimoAno() + '-12', lista = [];
+  for (let c = MES_INICIAL; c <= fim; c = somaMes(c, 1)) lista.push(mesInfo(c));
+  return lista;
+}
+
+function anosCalendario() {
+  const anos = [];
+  for (let ano = +MES_INICIAL.slice(0, 4), fim = ultimoAno(); ano <= fim; ano++) anos.push(ano);
+  return anos;
 }
 
 // ==========================================================
@@ -977,7 +1022,7 @@ let formSujo = false; // formulário com algo digitado e ainda não salvo
 let syncStatus = 'idle'; // idle | syncing | ok | vazia | error | off
 function setSyncStatus(s) {
   syncStatus = s;
-  if (s === 'ok') syncHora = new Date().toLocaleTimeString('pt-BR');
+  if (s === 'ok') syncHora = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
   atualizarStatusBar();
 }
 
@@ -1066,103 +1111,93 @@ async function sincronizarEmSegundoPlano() {
 function atualizarStatusBar() {
   const el = document.getElementById('statusBar');
   if (!el) return;
-  const icones = {
-    idle: '💾 local apenas',
-    syncing: '⏳ sincronizando...',
+  const textos = {
+    idle: '💾 salvo neste aparelho',
+    syncing: '⏳ sincronizando…',
     ok: '☁️ sincronizado ' + syncHora,
-    vazia: '☁️ nuvem vazia — use "Enviar pra nuvem" na Config',
-    error: '⚠️ não sincronizou — salvo só neste aparelho',
+    vazia: '☁️ nuvem vazia — envie pela Config',
+    error: '⚠️ sem sincronizar — salvo só aqui',
     off: '💾 sem nuvem configurada',
   };
-  el.textContent = icones[syncStatus] || 'pronto';
+  el.textContent = textos[syncStatus] || 'pronto';
+  el.className = 'status ' + syncStatus;
 }
 
 // ==========================================================
 // 3. FUNÇÕES DERIVADAS (CÁLCULOS)
 // ==========================================================
 
+const VERSAO = '2027.1';
+const GRUPOS = ['Fixa Felipe', 'Fixa Manu', 'Variável'];
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const semAcento = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Toda comparação de dinheiro é feita em centavos, pra 0,1 + 0,2 não virar estouro
+const cent = n => Math.round((Number(n) || 0) * 100);
+const nomeCat = d => String(d?.categoria ?? '').trim() || '(sem nome)';
+const nomeMes = chave => mesInfo(chave)?.mes_nome || chave;
+
+// Número inteiro, sem "-0": usado nos números grandes e na matriz do ano
 function fmt(n) {
   if (n === null || n === undefined || isNaN(n)) return '—';
-  return Number(n).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+  const v = Math.round(Number(n));
+  return (v === 0 ? 0 : v).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 }
-// Formata pra input editável com separador de milhar (#.##0)
-// Aceita número OU string em formato BR ("1.500,50") OU formato simples ("1500.50")
+// Mostra os centavos só quando existem: 850 → "850", 784.95 → "784,95"
+function fmtC(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const c = cent(n);
+  if (c === 0) return '0';
+  return (c / 100).toLocaleString('pt-BR', c % 100 === 0 ? {maximumFractionDigits: 0} : {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+// Valor pra campo de edição ("1.500" / "784,95"); vazio quando é zero
 function formatNum(n) {
-  if (n === null || n === undefined || n === '') return '';
   const num = typeof n === 'string' ? parseNum(n) : Number(n);
-  if (isNaN(num)) return '';
-  return Math.round(num).toLocaleString('pt-BR');
+  return !num || isNaN(num) ? '' : fmtC(num);
 }
-// Converte "4.500" ou "4500" ou "4.500,30" de volta pra número
+// "1.500,50", "1500,5", "1.500", "784.95" e "1500.5" viram número
 function parseNum(s) {
-  if (s === null || s === undefined || s === '') return 0;
-  s = String(s).trim().replace(/\./g, '').replace(',', '.');
+  if (typeof s === 'number') return isNaN(s) ? 0 : s;
+  s = String(s ?? '').replace(/[R$\s]/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   const n = parseFloat(s);
-  return isNaN(n) ? 0 : n;
-}
-function tipoLabel(tipo) {
-  return {
-    mensal: 'Mensal',
-    semanal: 'Semanal',
-    data_fixa: 'Mensal (varia por mês)'
-  }[tipo] || tipo;
+  return isNaN(n) ? 0 : Math.round(n * 100) / 100;
 }
 
-function tipoExplicacao(tipo) {
-  const info = {
-    mensal: {
-      titulo: tipoLabel('mensal'),
-      desc: 'Valor igual em <strong>todos os meses</strong>. Reseta dia 1.',
-      estourou: 'Excedente consome o saldo de <strong>Extras/Lazer</strong> do mês. Se Extras/Lazer zerar, vira alerta vermelho (mas não bloqueia).',
-      faltou: 'Sobra do mês <strong>vira economia</strong> — fica no caixa de quem pagou. Não acumula pro mês seguinte.',
-      ex: 'Ex: Condomínio R$ 850/mês, Academia R$ 85/mês.'
-    },
-    data_fixa: {
-      titulo: tipoLabel('data_fixa'),
-      desc: 'Cada mês tem o <strong>seu próprio valor</strong>. Preencha a tabela abaixo; mês em branco fica sem limite.',
-      estourou: 'Excedente consome o saldo de <strong>Extras/Lazer</strong> do mês (igual mensal).',
-      faltou: 'Sobra do mês <strong>vira economia</strong>. Se não lançar nada no mês cadastrado (ex: IPTU que nem aconteceu), o valor orçado inteiro vira economia/investimento.',
-      ex: 'Ex: IPTU R$ 800 só em fev-27. UniTV R$ 180 em jan-27 e jul-27.'
-    },
-    semanal: {
-      titulo: tipoLabel('semanal'),
-      desc: 'Orçamento mensal = <strong>valor base × número de semanas do mês</strong> (4 ou 5, conforme a aba Config). Reseta dia 1.',
-      estourou: 'Excedente consome o saldo de <strong>Extras/Lazer</strong> do mês.',
-      faltou: 'Sobra do mês <strong>vira economia</strong>. Não acumula pro mês seguinte.',
-      ex: 'Ex: Mercado+Farmácia R$ 400/sem = R$ 2.000 num mês de 5 semanas, R$ 1.600 num de 4.'
-    }
-  };
-  const i = info[tipo] || {titulo:'?', desc:'Tipo desconhecido', estourou:'', faltou:'', ex:''};
-  return `
-    <div><strong>${i.titulo}</strong> — ${i.desc}</div>
-    <div class="tipo-regras">
-      <div class="regra"><span class="regra-label regra-estourou">Se estourar:</span> ${i.estourou}</div>
-      <div class="regra"><span class="regra-label regra-faltou">Se faltar:</span> ${i.faltou}</div>
-    </div>
-    <span class="ex">${i.ex}</span>
-  `;
-}
+const TIPOS = {
+  mensal: {nome: 'Igual todo mês', desc: 'O limite é o mesmo valor em todos os meses.'},
+  data_fixa: {nome: 'Varia por mês', desc: 'Cada mês tem o seu limite. Mês em branco fica sem limite.'},
+  semanal: {nome: 'Por semana', desc: 'Limite do mês = valor da semana × semanas do mês (4 ou 5).'},
+};
 
 function orcadoMesCategoria(despesa, chave_mes) {
-  const mesData = SEMANAS_MES.find(m => m.chave_mes === chave_mes);
-  if (!mesData) return 0;
-  switch(despesa.tipo) {
-    case 'mensal':
-      return despesa.valor_base;
-    case 'semanal':
-      return despesa.valor_base * mesData.semanas;
+  const m = mesInfo(chave_mes);
+  if (!m) return 0;
+  switch (despesa.tipo) {
+    case 'mensal': return Number(despesa.valor_base) || 0;
+    case 'semanal': return (Number(despesa.valor_base) || 0) * m.semanas;
     case 'data_fixa': {
       const o = (despesa.ocorrencias || []).find(x => x.chave_mes === chave_mes);
-      return o ? o.valor : 0;
+      return o ? Number(o.valor) || 0 : 0;
     }
     default: return 0;
   }
 }
 
+// categoria_id -> total lançado no mês
+function gastosDoMes(chave_mes) {
+  const mapa = new Map();
+  STATE.lancamentos.forEach(l => {
+    if (!String(l.data).startsWith(chave_mes)) return;
+    mapa.set(l.categoria_id, (mapa.get(l.categoria_id) || 0) + (Number(l.valor) || 0));
+  });
+  return mapa;
+}
+
 function realizadoMesCategoria(categoria_id, chave_mes) {
-  return STATE.lancamentos
-    .filter(l => l.categoria_id === categoria_id && l.data.startsWith(chave_mes))
-    .reduce((s, l) => s + Number(l.valor), 0);
+  return gastosDoMes(chave_mes).get(categoria_id) || 0;
 }
 
 function orcadoTotalDespesasMes(chave_mes) {
@@ -1170,9 +1205,9 @@ function orcadoTotalDespesasMes(chave_mes) {
 }
 
 function realizadoTotalDespesasMes(chave_mes) {
-  return STATE.lancamentos
-    .filter(l => l.data.startsWith(chave_mes))
-    .reduce((s, l) => s + Number(l.valor), 0);
+  let total = 0;
+  gastosDoMes(chave_mes).forEach(v => { total += v; });
+  return total;
 }
 
 // Receitas, patrimônio e meses fechados não têm mais tela, mas seguem guardados e sincronizados
@@ -1182,84 +1217,175 @@ function plPessoa(pl) {
   return ativos - passivos;
 }
 
-// Calcula quanto foi absorvido de Extras/Lazer por estouros de outras categorias
+// Tudo que as telas mostram de um mês. Cada real aparece uma vez só:
+// o que passa do limite de uma categoria fica nela, e Extras/Lazer mostra à parte quanto cobriu.
+function resumoMes(chave_mes) {
+  const gastos = gastosDoMes(chave_mes);
+  const linhas = STATE.budget_despesas.map(d => {
+    const o = orcadoMesCategoria(d, chave_mes), r = gastos.get(d.id) || 0;
+    return {d, o, r, s: (cent(o) - cent(r)) / 100, excesso: Math.max(0, cent(r) - cent(o)) / 100};
+  });
+  const absorvido = linhas.reduce((s, x) => s + (x.d.id === 'extras_lazer' ? 0 : cent(x.excesso)), 0) / 100;
+  let folga = null;
+  linhas.forEach(x => {
+    let usado = x.r;
+    if (x.d.id === 'extras_lazer') {
+      usado = x.r + absorvido;
+      folga = (cent(x.o) - cent(usado)) / 100;
+      x.absorvido = absorvido;
+      x.folga = folga;
+    }
+    const o = cent(x.o), u = cent(usado);
+    x.pct = o > 0 ? Math.min(100, u / o * 100) : (u > 0 ? 100 : 0);
+    if (u > o) { x.status = 'estouro'; x.rotulo = o === 0 ? 'Sem limite' : 'Estourou'; }
+    else if (o > 0 && u === o) { x.status = 'cheio'; x.rotulo = 'No limite'; }
+    else if (o > 0 && u >= o * 0.85) { x.status = 'alerta'; x.rotulo = 'Quase'; }
+    else { x.status = 'ok'; x.rotulo = 'OK'; }
+  });
+  const ids = new Set(STATE.budget_despesas.map(d => d.id));
+  let gasto = 0, orfaos = 0;
+  gastos.forEach((v, id) => { gasto += v; if (!ids.has(id)) orfaos += v; });
+  return {
+    linhas, absorvido, folga,
+    limite: linhas.reduce((s, x) => s + x.o, 0),
+    gasto: cent(gasto) / 100,
+    orfaos: cent(orfaos) / 100,
+    estouros: linhas.filter(x => x.status === 'estouro'),
+  };
+}
+
+// Quanto Extras/Lazer cobriu de estouros das outras categorias
 function absorvidoExtrasMes(chave_mes) {
-  let absorvido = 0;
-  STATE.budget_despesas.forEach(d => {
-    if (d.id === 'extras_lazer') return;
-    if (d.tipo === 'mensal' || d.tipo === 'data_fixa' || d.tipo === 'semanal') {
-      const o = orcadoMesCategoria(d, chave_mes);
-      const r = realizadoMesCategoria(d.id, chave_mes);
-      if (r > o) absorvido += (r - o);
-    }
-  });
-  return absorvido;
+  return resumoMes(chave_mes).absorvido;
 }
 
-// Mesma lógica de absorvidoExtrasMes, mas devolvendo breakdown por categoria
 function absorvidoDetalhadoMes(chave_mes) {
-  const itens = [];
-  STATE.budget_despesas.forEach(d => {
-    if (d.id === 'extras_lazer') return;
-    if (d.tipo === 'mensal' || d.tipo === 'data_fixa' || d.tipo === 'semanal') {
-      const o = orcadoMesCategoria(d, chave_mes);
-      const r = realizadoMesCategoria(d.id, chave_mes);
-      if (r > o) itens.push({
-        categoria_id: d.id, categoria: d.categoria, grupo: d.grupo, tipo: d.tipo,
-        valor: r - o, motivo: 'Estouro do mês'
-      });
-    }
-  });
-  return itens;
+  return resumoMes(chave_mes).linhas
+    .filter(x => x.d.id !== 'extras_lazer' && x.excesso > 0)
+    .map(x => ({categoria_id: x.d.id, categoria: nomeCat(x.d), grupo: x.d.grupo, valor: x.excesso}));
 }
 
-// Extras/Lazer: saldo do mês (absorve estouros das outras categorias)
+// Extras/Lazer: o que sobra do limite depois do próprio gasto e dos estouros que cobriu
 function saldoExtrasLazerMes(chave_mes) {
-  const extras = STATE.budget_despesas.find(d => d.id === 'extras_lazer');
-  if (!extras) return 0;
-  const orcado = orcadoMesCategoria(extras, chave_mes);
-  const realExtras = realizadoMesCategoria('extras_lazer', chave_mes);
-  return orcado - realExtras - absorvidoExtrasMes(chave_mes);
+  const folga = resumoMes(chave_mes).folga;
+  return folga === null ? 0 : folga;
+}
+
+function gruposTela() {
+  const outros = [...new Set(STATE.budget_despesas.map(d => d.grupo))].filter(g => !GRUPOS.includes(g));
+  return [...GRUPOS, ...outros];
+}
+
+function ui() {
+  STATE.ui = STATE.ui || {};
+  return STATE.ui;
+}
+
+function novoId() {
+  return Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+// Ordem de criação de um lançamento (o id começa com o horário)
+function ordemLanc(l) {
+  return Number(String(l.id).split('_')[1]) || 0;
+}
+
+// Divide em centavos; a última parcela leva o resto. As parcelas seguem mês a mês, sem fim de calendário.
+function criarParcelas({valor, mes, n, autor, categoria_id, descricao}) {
+  const grupo = 'pg_' + novoId();
+  const total = cent(valor), base = Math.floor(total / n), resto = total - base * n;
+  for (let i = 0; i < n; i++) {
+    STATE.lancamentos.push({
+      id: 'l_' + novoId() + '_' + i,
+      data: somaMes(mes, i),
+      autor, categoria_id,
+      valor: (i === n - 1 ? base + resto : base) / 100,
+      descricao: (descricao ? descricao + ' ' : '') + `[${i + 1}/${n}]`,
+      parcela_grupo: grupo,
+      parcela_n: i + 1,
+      parcela_total: n,
+    });
+  }
+}
+
+function textoParcelas(valor, n, mes) {
+  if (!(valor > 0) || !mes) return '';
+  const base = Math.floor(cent(valor) / n) / 100;
+  return `${n}x de R$ ${base.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} — de ${nomeMes(mes)} a ${nomeMes(somaMes(mes, n - 1))}`;
+}
+
+function numParcelas(v) {
+  return Math.max(2, Math.min(24, parseInt(v) || 2));
 }
 
 // ==========================================================
 // 4. NAVEGAÇÃO E RENDER
 // ==========================================================
 
+const ICONES = {
+  resumo: '<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>',
+  lista: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  ajustes: '<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
+};
+const icone = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
+
 const VIEWS = [
-  {id:'dashboard', label:'📊 Dashboard'},
-  {id:'lancamentos', label:'📝 Lançamentos'},
-  {id:'orcamento', label:'📋 Orçamento'},
-  {id:'config', label:'⚙️ Config'},
+  {id: 'dashboard', label: 'Resumo', icone: 'resumo'},
+  {id: 'historico', label: 'Lançamentos', icone: 'lista'},
+  {id: 'lancar', label: 'Lançar', icone: 'mais'},
+  {id: 'orcamento', label: 'Orçamento', icone: 'agenda'},
+  {id: 'config', label: 'Config', icone: 'ajustes'},
 ];
 
 let VIEW_ATUAL = 'dashboard';
 
+function telaEstreita() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
+}
+
 function renderNav() {
   document.getElementById('nav').innerHTML = VIEWS.map(v =>
-    `<button data-view="${v.id}" class="${v.id === VIEW_ATUAL ? 'active':''}" onclick="app.navigate('${v.id}')">${v.label}</button>`
+    `<button type="button" class="${v.id === 'lancar' ? 'lancar ' : ''}${v.id === VIEW_ATUAL ? 'active' : ''}" onclick="app.navigate('${v.id}')"${v.id === VIEW_ATUAL ? ' aria-current="page"' : ''}><span class="bola">${icone(v.icone)}</span><span>${v.label}</span></button>`
   ).join('');
 }
 
 function renderHeader() {
+  const ma = mesAtivo();
   const selMes = document.getElementById('selMes');
-  selMes.innerHTML = SEMANAS_MES.map(m =>
-    `<option value="${m.chave_mes}" ${m.chave_mes === mesAtivo() ? 'selected' : ''}>${m.mes_nome}</option>`
+  selMes.innerHTML = calendario().map(m =>
+    `<option value="${m.chave_mes}" ${m.chave_mes === ma ? 'selected' : ''}>${m.mes_nome}</option>`
   ).join('');
-  selMes.onchange = e => { STATE.config.mes_ativo = e.target.value; saveState(); render(); };
+  selMes.onchange = e => app.setMes(e.target.value);
+  document.getElementById('mesAnt').disabled = ma <= MES_INICIAL;
 }
 
 function render() {
   renderNav();
   renderHeader();
-  const main = document.getElementById('app');
   const view = VIEWS_FN[VIEW_ATUAL] || VIEWS_FN.dashboard;
-  main.innerHTML = view();
+  document.getElementById('app').innerHTML = view();
   formSujo = false;
+  if (VIEW_ATUAL === 'lancar') atualizarForm();
 }
 
 function statusMsg(msg) {
   document.getElementById('statusBar').textContent = msg;
+}
+
+let toastTimer = null;
+function toast(msg, erro) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'on' + (erro ? ' erro' : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, erro ? 4500 : 2600);
+}
+
+function modal(html) {
+  document.getElementById('modal-container').innerHTML = html;
 }
 
 // ==========================================================
@@ -1268,500 +1394,495 @@ function statusMsg(msg) {
 
 const VIEWS_FN = {};
 
-// ----- DASHBOARD -----
+// ----- RESUMO -----
+let DASH_FILTRO = 'todas'; // todas | gasto | estouro
+
 VIEWS_FN.dashboard = function() {
-  const ma = mesAtivo();
-  const mesInfo = SEMANAS_MES.find(m => m.chave_mes === ma);
-  const despO = orcadoTotalDespesasMes(ma);
-  const despR = realizadoTotalDespesasMes(ma);
-  const pctDespesa = despO > 0 ? (despR / despO * 100) : 0;
-  const sobra = Math.round(despO) - Math.round(despR);
-  const outrosSaldo = saldoExtrasLazerMes(ma);
+  const ma = mesAtivo(), mes = mesInfo(ma), R = resumoMes(ma);
+  const temLimite = cent(R.limite) > 0;
+  const pct = temLimite ? R.gasto / R.limite * 100 : 0;
+  const sobra = (cent(R.limite) - cent(R.gasto)) / 100;
+  const cor = sobra < 0 ? 'estouro' : pct >= 85 ? 'alerta' : '';
+  const fechados = ui().grupos_fechados_dashboard || [];
+  const mostra = x => DASH_FILTRO === 'estouro' ? x.status === 'estouro'
+    : DASH_FILTRO === 'gasto' ? cent(x.r) > 0
+    : cent(x.o) !== 0 || cent(x.r) !== 0;
+
+  const linha = x => {
+    const extras = x.d.id === 'extras_lazer' && cent(x.absorvido) > 0;
+    const nota = extras ? `<small>cobre ${fmtC(x.absorvido)} de estouros · folga ${fmtC(x.folga)}</small>` : '';
+    const resta = extras ? x.folga : x.s;
+    const m2 = x.status === 'estouro' ? (cent(x.o) === 0 ? 'sem limite' : `passou ${fmtC(-resta)}`)
+      : x.status === 'cheio' ? 'no limite'
+      : `resta ${fmtC(resta)}`;
+    const corM2 = x.status === 'estouro' ? 'num-bad' : x.status === 'alerta' ? 'num-warn' : 'muted';
+    return `<div class="linha" onclick="app.verCategoria('${x.d.id}')">
+      <div class="l-nome">${esc(nomeCat(x.d))}${nota}</div>
+      <div class="l-bar"><div class="bar"><div class="bar-fill ${x.status}" style="width:${x.pct.toFixed(0)}%"></div></div></div>
+      <div class="num so-pc">${fmtC(x.o)}</div>
+      <div class="num so-pc">${fmtC(x.r)}</div>
+      <div class="num so-pc ${cent(x.s) < 0 ? 'num-bad' : ''}">${fmtC(x.s)}</div>
+      <div class="num so-pc"><span class="badge ${x.status}">${x.rotulo}</span></div>
+      <div class="l-m1 num so-cel"><b>${fmtC(x.r)}</b> <span class="muted">/ ${fmtC(x.o)}</span></div>
+      <div class="l-m2 num so-cel ${corM2}">${m2}</div>
+    </div>`;
+  };
+
+  const blocos = gruposTela().map(grupo => {
+    const todas = R.linhas.filter(x => x.d.grupo === grupo);
+    const visiveis = todas.filter(mostra);
+    if (!visiveis.length) return '';
+    const fechado = fechados.includes(grupo);
+    // Os totais do grupo somam todas as categorias dele, não só as que o filtro mostra
+    const totalO = todas.reduce((s, x) => s + x.o, 0), totalR = todas.reduce((s, x) => s + x.r, 0);
+    const totalS = (cent(totalO) - cent(totalR)) / 100;
+    return `<div class="bloco">
+      <div class="cab" onclick="app.toggleGrupoDashboard('${grupo}')">
+        <div class="l-nome"><span class="seta">${fechado ? '▸' : '▾'}</span>${esc(grupo)} <small>${visiveis.length}</small></div>
+        <div class="so-pc"></div>
+        <div class="num so-pc">${fmt(totalO)}</div>
+        <div class="num so-pc">${fmt(totalR)}</div>
+        <div class="num so-pc ${cent(totalS) < 0 ? 'num-bad' : ''}">${fmt(totalS)}</div>
+        <div class="so-pc"></div>
+        <div class="num so-cel"><b>${fmt(totalR)}</b> <small>/ ${fmt(totalO)}</small></div>
+      </div>
+      ${fechado ? '' : visiveis.map(linha).join('')}
+    </div>`;
+  }).join('');
+
+  const orfaos = cent(R.orfaos) > 0 && DASH_FILTRO !== 'estouro' ? `<div class="bloco">
+      <div class="linha" onclick="app.verCategoria('__orfaos')" style="border-top:none">
+        <div class="l-nome">Sem categoria<small>lançamentos de categorias que foram apagadas</small></div>
+        <div class="l-bar so-pc"></div>
+        <div class="num so-pc">—</div>
+        <div class="num so-pc">${fmtC(R.orfaos)}</div>
+        <div class="num so-pc">—</div>
+        <div class="so-pc"></div>
+        <div class="l-m1 num so-cel"><b>${fmtC(R.orfaos)}</b></div>
+      </div>
+    </div>` : '';
+
+  const vazio = DASH_FILTRO === 'estouro' ? 'Nenhuma categoria passou do limite.'
+    : DASH_FILTRO === 'gasto' ? `Nenhum gasto lançado em ${mes.mes_nome}.`
+    : `Nenhuma categoria com limite ou gasto em ${mes.mes_nome}.`;
+  const chip = (id, rotulo) => `<button type="button" class="chip ${DASH_FILTRO === id ? 'active' : ''}" onclick="app.setDashFiltro('${id}')">${rotulo}</button>`;
 
   return `
-    <h2>Dashboard — ${mesInfo.mes_nome}</h2>
-    <div class="cards">
-      <div class="card ${pctDespesa > 100 ? 'bad' : pctDespesa > 85 ? 'warn' : ''}">
-        <div class="label">Gasto no mês</div>
-        <div class="value">R$ ${fmt(despR)}</div>
-        <div class="sub">${pctDespesa.toFixed(0)}% do limite</div>
-        <div class="bar"><div class="bar-fill ${pctDespesa > 100 ? 'bad' : pctDespesa > 85 ? 'warn' : ''}" style="width:${Math.min(100, pctDespesa)}%"></div></div>
+    <div class="kpis">
+      <div class="kpi hero">
+        <div class="label">Gasto em ${mes.mes_nome}</div>
+        <div class="topo">
+          <div class="value">R$ ${fmt(R.gasto)}</div>
+          <div class="de">${temLimite ? `de R$ ${fmt(R.limite)}<br>${pct.toFixed(0)}% do limite` : 'sem limite definido'}</div>
+        </div>
+        <div class="bar"><div class="bar-fill ${cor}" style="width:${Math.min(100, pct).toFixed(0)}%"></div></div>
+        <div class="pe">
+          <span>${sobra >= 0 ? 'Ainda pode gastar' : 'Passou do limite'}</span>
+          <b class="${sobra >= 0 ? 'num-good' : 'num-bad'}">R$ ${fmt(Math.abs(sobra))}</b>
+        </div>
       </div>
-      <div class="card">
-        <div class="label">Limite do mês</div>
-        <div class="value">R$ ${fmt(despO)}</div>
-        <div class="sub">Soma do orçado nas categorias</div>
+      <div class="kpi">
+        <div class="label">Folga Extras/Lazer</div>
+        <div class="value ${R.folga !== null && cent(R.folga) < 0 ? 'num-bad' : 'num-good'}">${R.folga === null ? '—' : 'R$ ' + fmt(R.folga)}</div>
+        <div class="sub">${cent(R.absorvido) > 0 ? `já cobriu ${fmtC(R.absorvido)} de estouros` : 'nenhum estouro pra cobrir'}</div>
       </div>
-      <div class="card ${sobra >= 0 ? 'good' : 'bad'}">
-        <div class="label">${sobra >= 0 ? 'Ainda pode gastar' : 'Passou do limite'}</div>
-        <div class="value">R$ ${fmt(Math.abs(sobra))}</div>
-        <div class="sub">Limite menos o que já foi gasto</div>
-      </div>
-      <div class="card">
-        <div class="label">Saldo Extras/Lazer</div>
-        <div class="value ${outrosSaldo < 0 ? 'num-bad':'num-good'}">R$ ${fmt(outrosSaldo)}</div>
-        <div class="sub">Folga do mês após absorver estouros</div>
-      </div>
+      <button type="button" class="kpi" onclick="app.setDashFiltro('${DASH_FILTRO === 'estouro' ? 'todas' : 'estouro'}')">
+        <div class="label">Acima do limite</div>
+        <div class="value ${R.estouros.length ? 'num-bad' : ''}">${R.estouros.length}</div>
+        <div class="sub">${R.estouros.length === 1 ? 'categoria' : 'categorias'}${R.estouros.length ? ' · toque pra ver' : ''}</div>
+      </button>
     </div>
-
-    <div class="section">
-      <h3>Consumo por categoria — ${mesInfo.mes_nome}</h3>
-      <table>
-        <thead><tr><th>Categoria</th><th class="num">Orçado</th><th class="num">Realizado</th><th class="num">Saldo</th><th>Status</th></tr></thead>
-        <tbody>
-          ${(function(){
-            const fechadosDash = STATE.ui?.grupos_fechados_dashboard || [];
-            const absorvido = absorvidoExtrasMes(ma);
-            return ['Fixa Felipe','Fixa Manu','Variável'].map(grupo => {
-              const despGrupo = STATE.budget_despesas.filter(d => d.grupo === grupo);
-              const fechado = fechadosDash.includes(grupo);
-              const linhasData = despGrupo.map(d => {
-                const o = orcadoMesCategoria(d, ma);
-                let r = realizadoMesCategoria(d.id, ma);
-                // Extras/Lazer reflete o que foi absorvido de estouros de outras categorias
-                if (d.id === 'extras_lazer') r += absorvido;
-                const s = o - r;
-                if (o === 0 && r === 0) return null;
-                let status = 'ok', statusLabel = 'OK';
-                if (o > 0 && r >= o) { status = 'estouro'; statusLabel = 'LIMITE ATINGIDO'; }
-                const hint = d.id === 'extras_lazer' && absorvido > 0 ? ` <span class="muted" style="font-size:11px">(+${fmt(absorvido)} absorvido)</span>` : '';
-                return {d, o, r, s, status, statusLabel, hint};
-              }).filter(x => x !== null);
-
-              if (linhasData.length === 0) return '';
-
-              const totalO = linhasData.reduce((acc, x) => acc + x.o, 0);
-              const totalR = linhasData.reduce((acc, x) => acc + x.r, 0);
-              const totalS = totalO - totalR;
-
-              const linhas = linhasData.map(x => `<tr>
-                  <td>${x.d.categoria}${x.hint}</td>
-                  <td class="num">${fmt(x.o)}</td>
-                  <td class="num">${fmt(x.r)}</td>
-                  <td class="num ${x.s < 0 ? 'num-bad' : ''}">${fmt(x.s)}</td>
-                  <td><span class="badge ${x.status}">${x.statusLabel}</span></td>
-                </tr>`).join('');
-
-              const header = `<tr class="dash-grupo-header" onclick="app.toggleGrupoDashboard('${grupo}')">
-                <td><span style="display:inline-block;width:16px">${fechado ? '▶' : '▼'}</span> ${grupo}</td>
-                <td class="num">${fmt(totalO)}</td>
-                <td class="num">${fmt(totalR)}</td>
-                <td class="num ${totalS < 0 ? 'num-bad' : ''}">${fmt(totalS)}</td>
-                <td></td>
-              </tr>`;
-              return header + (fechado ? '' : linhas);
-            }).join('');
-          })()}
-        </tbody>
-      </table>
+    <div class="chips">
+      ${chip('todas', 'Todas')}${chip('gasto', 'Com gasto')}${chip('estouro', 'Acima do limite')}
     </div>
-  `;
-};
-
-// ----- LANÇAMENTOS (wrapper com sub-tabs) -----
-VIEWS_FN.lancamentos = function() {
-  const subtab = STATE.ui?.subtab_lancamentos === 'historico' ? 'historico' : 'lancar_despesa';
-  let inner;
-  if (subtab === 'historico') inner = VIEWS_FN.lancamentos_historico();
-  else inner = VIEWS_FN.lancar_despesa();
-  return `
-    <div class="subtabs">
-      <button class="subtab ${subtab === 'lancar_despesa' ? 'active' : ''}" onclick="app.setSubtabLancamentos('lancar_despesa')">➕ Lançar Despesa</button>
-      <button class="subtab ${subtab === 'historico' ? 'active' : ''}" onclick="app.setSubtabLancamentos('historico')">📜 Ver lançamentos</button>
-    </div>
-    ${inner}
+    <div class="cols so-pc"><div>Categoria</div><div></div><div class="num">Limite</div><div class="num">Gasto</div><div class="num">Saldo</div><div class="num">Situação</div></div>
+    ${blocos || orfaos ? blocos + orfaos : `<div class="bloco"><div class="vazio">${vazio}</div></div>`}
   `;
 };
 
 // ----- LANÇAR DESPESA -----
-let gavetaAtiva = null;
+// O que foi digitado fica aqui, e não só nos campos: a tela pode ser redesenhada sem perder nada
+const FORM = {valor: '', cat: '', mes: null, autor: 'Manuella', desc: '', parcelar: false, n: 2, busca: '', trocando: false, abertos: {'Variável': true}};
 
-VIEWS_FN.lancar_despesa = function() {
-  const ma = mesAtivo();
-  const gavetas = ['Fixa Felipe', 'Fixa Manu', 'Variável'];
-  const cats = gavetaAtiva ? STATE.budget_despesas.filter(d => d.grupo === gavetaAtiva) : [];
+function limparForm() {
+  Object.assign(FORM, {valor: '', cat: '', mes: null, autor: 'Manuella', desc: '', parcelar: false, n: 2, busca: '', trocando: false});
+}
 
+function mesForm() {
+  return FORM.mes || mesAtivo();
+}
+
+function maisUsadas() {
+  const conta = new Map();
+  STATE.lancamentos.forEach(l => conta.set(l.categoria_id, (conta.get(l.categoria_id) || 0) + 1));
+  return STATE.budget_despesas
+    .filter(d => conta.has(d.id))
+    .sort((a, b) => conta.get(b.id) - conta.get(a.id))
+    .slice(0, 8);
+}
+
+function categoriasBusca() {
+  const q = semAcento(FORM.busca.trim());
+  return q ? STATE.budget_despesas.filter(d => semAcento(nomeCat(d)).includes(q)) : [];
+}
+
+function htmlListaCats() {
+  const chipCat = (d, comGrupo) => `<button type="button" class="cat" onclick="app.escolherCategoria('${d.id}')">${esc(nomeCat(d))}${comGrupo ? `<small>${esc(d.grupo)}</small>` : ''}</button>`;
+  if (FORM.busca.trim()) {
+    const achadas = categoriasBusca();
+    return achadas.length
+      ? `<div class="cats">${achadas.map(d => chipCat(d, true)).join('')}</div>`
+      : '<div class="dica" style="padding:10px 0">Nenhuma categoria com esse nome.</div>';
+  }
+  const usadas = maisUsadas();
+  const ordem = ['Variável', ...gruposTela().filter(g => g !== 'Variável')];
+  return (usadas.length ? `<div class="cat-rot">Mais usadas</div><div class="cats">${usadas.map(d => chipCat(d, false)).join('')}</div>` : '') +
+    ordem.map(g => {
+      const cats = STATE.budget_despesas.filter(d => d.grupo === g);
+      if (!cats.length) return '';
+      const aberto = !!FORM.abertos[g];
+      return `<button type="button" class="cat-grupo" onclick="app.abrirGrupoCats('${g}')"><span class="seta">${aberto ? '▾' : '▸'}</span>${esc(g)}<small>${cats.length}</small></button>` +
+        (aberto ? `<div class="cats">${cats.map(d => chipCat(d, false)).join('')}</div>` : '');
+    }).join('');
+}
+
+function htmlDica() {
+  const d = STATE.budget_despesas.find(x => x.id === FORM.cat);
+  if (!d) return '';
+  const mes = mesForm(), o = orcadoMesCategoria(d, mes), r = realizadoMesCategoria(d.id, mes);
+  const resta = (cent(o) - cent(r)) / 100;
+  if (cent(o) === 0 && cent(r) === 0) return `<span>Sem limite em ${nomeMes(mes)}.</span>`;
+  const situacao = resta < 0 ? `<b class="num-bad">passou ${fmtC(-resta)}</b>` : `<b class="${resta > 0 ? 'num-good' : ''}">resta ${fmtC(resta)}</b>`;
+  return `<span>Limite ${fmtC(o)} · gasto ${fmtC(r)} · ${situacao}</span>` +
+    (resta > 0 && cent(r) === 0 ? `<button type="button" class="chip-usar" onclick="app.usarValor(${resta})">Preencher R$ ${fmtC(resta)}</button>` : '');
+}
+
+function htmlPicker() {
+  const sel = STATE.budget_despesas.find(d => d.id === FORM.cat);
+  if (sel && !FORM.trocando) {
+    return `<div class="campo">
+      <label>Categoria</label>
+      <button type="button" class="cat-sel" onclick="app.trocarCategoria()">
+        <span class="ok">✓</span>
+        <span class="n"><b>${esc(nomeCat(sel))}</b><small>${esc(sel.grupo)}</small></span>
+        <span class="tr">trocar</span>
+      </button>
+      <div class="cat-dica" id="cat-dica">${htmlDica()}</div>
+    </div>`;
+  }
+  return `<div class="campo">
+    <label for="f-busca">Categoria</label>
+    <input class="in" id="f-busca" type="search" placeholder="Buscar categoria…" value="${esc(FORM.busca)}" autocomplete="off"
+      oninput="app.buscarCategoria(this.value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); app.escolherPrimeira(); }">
+    <div id="cat-lista">${htmlListaCats()}</div>
+  </div>`;
+}
+
+// Atualiza só os textos que dependem do que foi digitado, sem redesenhar os campos
+function atualizarForm() {
+  const pre = document.getElementById('parcelas-preview');
+  const valor = parseNum(FORM.valor);
+  if (pre) pre.textContent = FORM.parcelar ? textoParcelas(valor, numParcelas(FORM.n), mesForm()) : '';
+  const linhaN = document.getElementById('parc-n');
+  if (linhaN && linhaN.style) linhaN.style.display = FORM.parcelar ? '' : 'none';
+  const botao = document.getElementById('f-salvar');
+  if (botao) botao.textContent = valor > 0 ? `Lançar R$ ${valor.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : 'Lançar';
+}
+
+function htmlLanc(l) {
+  const cat = STATE.budget_despesas.find(d => d.id === l.categoria_id);
+  const nome = cat ? esc(nomeCat(cat)) : '<span class="muted">(categoria apagada)</span>';
+  const autor = l.autor === 'Manuella' ? 'Manu' : esc(l.autor || '');
+  return `<div class="lanc" onclick="app.abrirModalEditarLanc('${l.id}')">
+    <div class="so-pc">${nomeMes(l.data)}</div>
+    <div class="la-cat">${nome}</div>
+    <div class="so-pc muted">${esc(l.descricao || '')}</div>
+    <div class="so-pc">${autor}</div>
+    <div class="la-val num">${fmtC(l.valor)}</div>
+    <div class="so-pc la-ed">›</div>
+    <div class="la-meta so-cel muted">${nomeMes(l.data)} · ${autor}${l.descricao ? ' · ' + esc(l.descricao) : ''}</div>
+  </div>`;
+}
+
+VIEWS_FN.lancar = function() {
+  const mes = mesForm();
+  const meses = calendario();
+  if (!meses.some(m => m.chave_mes === mes)) meses.push(mesInfo(mes));
+  const recentes = [...STATE.lancamentos].sort((a, b) => ordemLanc(b) - ordemLanc(a)).slice(0, 8);
+  const quem = (valor, rotulo) => `<label><input type="radio" name="autor" value="${valor}" ${FORM.autor === valor ? 'checked' : ''} onchange="app.formCampo('autor', this.value)"><span>${rotulo}</span></label>`;
   return `
-    <h2>Lançar Despesa</h2>
-    <div class="gavetas">
-      ${gavetas.map(g => `<div class="gaveta ${gavetaAtiva === g ? 'active' : ''}" onclick="app.selectGaveta('${g}')">
-        <h3>${g}</h3>
-        <div class="sub">${STATE.budget_despesas.filter(d => d.grupo === g).length} categorias</div>
-      </div>`).join('')}
-    </div>
-
-    ${gavetaAtiva ? `
-    <div class="section">
-      <h3>Nova despesa em <em>${gavetaAtiva}</em></h3>
-      <form onsubmit="app.salvarLancamentoDespesa(event); return false;">
-        <div class="form-row">
-          <label>Categoria</label>
-          <select name="categoria_id" onchange="app.atualizarValorDespesa(this.form)" required>
-            <option value="">— escolha —</option>
-            ${cats.map(c => `<option value="${c.id}">${c.categoria}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-row">
-          <label>Mês</label>
-          <input type="month" name="data" value="${ma}" min="${SEMANAS_MES[0].chave_mes}" max="2027-12" onchange="app.atualizarValorDespesa(this.form)" required>
-        </div>
-        <div class="form-row">
-          <label>Valor (R$)</label>
-          <input type="number" name="valor" step="0.01" min="0" oninput="app.atualizarPreviewParcelas(this.form)" required>
-        </div>
-        <div class="form-row">
-          <label>Autor</label>
-          <select name="autor">
-            <option value="Felipe" ${STATE.config.usuario_ativo==='Felipe'?'selected':''}>Felipe</option>
-            <option value="Manuella" ${STATE.config.usuario_ativo==='Manuella'?'selected':''}>Manuella</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <label>Descrição</label>
-          <input type="text" name="descricao" placeholder="(opcional)">
-        </div>
-        <div class="form-row">
-          <label>Parcelar?</label>
-          <div>
-            <label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer;">
-              <input type="checkbox" name="parcelar" onchange="app.toggleParcelas(this.form)" style="width:auto;">
-              Dividir em parcelas mensais
-            </label>
+    <div class="tela-lancar">
+      <form id="form-lancar" class="cartao" onsubmit="app.salvarLancamentoDespesa(event); return false;" autocomplete="off" novalidate>
+        <h2>Lançar despesa</h2>
+        <label class="valor-grande">
+          <span>R$</span>
+          <input id="f-valor" name="valor" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0,00" value="${esc(FORM.valor)}" oninput="app.formCampo('valor', this.value)">
+        </label>
+        <input type="hidden" name="categoria_id" value="${esc(FORM.cat)}">
+        <div id="cat-picker">${htmlPicker()}</div>
+        <div class="duas">
+          <div class="campo">
+            <label>Quem pagou</label>
+            <div class="seg">${quem('Manuella', 'Manu')}${quem('Felipe', 'Felipe')}</div>
+          </div>
+          <div class="campo">
+            <label for="f-mes">Mês</label>
+            <select class="in" id="f-mes" name="data" onchange="app.formCampo('mes', this.value)">
+              ${meses.map(m => `<option value="${m.chave_mes}" ${m.chave_mes === mes ? 'selected' : ''}>${m.mes_nome}</option>`).join('')}
+            </select>
           </div>
         </div>
-        <div class="form-row" id="parcelas-row" style="display:none;">
-          <label>Nº de parcelas</label>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <input type="number" name="parcelas" min="2" max="24" value="2" oninput="app.atualizarPreviewParcelas(this.form)" style="width:90px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:14px;">
-            <span class="muted" id="parcelas-preview" style="font-size:13px;"></span>
-          </div>
+        <div class="campo">
+          <label for="f-desc">Descrição (opcional)</label>
+          <input class="in" id="f-desc" name="descricao" type="text" value="${esc(FORM.desc)}" oninput="app.formCampo('desc', this.value)">
         </div>
-        <div class="form-row">
-          <label></label>
-          <div><button type="submit" class="btn">Salvar lançamento</button></div>
+        <div class="parc">
+          <label class="check"><input type="checkbox" name="parcelar" ${FORM.parcelar ? 'checked' : ''} onchange="app.formCampo('parcelar', this.checked)"> Parcelar</label>
+          <span class="n" id="parc-n" style="${FORM.parcelar ? '' : 'display:none'}">em <input class="in" type="number" inputmode="numeric" name="parcelas" min="2" max="24" value="${FORM.n}" oninput="app.formCampo('n', this.value)"> vezes</span>
         </div>
+        <div id="parcelas-preview"></div>
+        <button type="submit" class="btn cheio" id="f-salvar">Lançar</button>
       </form>
+      <div class="cartao recentes compacta">
+        <h3>Últimos lançamentos</h3>
+        ${recentes.length ? recentes.map(htmlLanc).join('') : '<div class="vazio">Nada lançado ainda.</div>'}
+      </div>
     </div>
-    ` : '<div class="muted" style="text-align:center;padding:30px">Escolha uma gaveta acima.</div>'}
   `;
 };
 
-// ----- ORÇAMENTO (matriz horizontal) -----
-VIEWS_FN.orcamento = function() {
-  const grupos = ['Fixa Felipe', 'Fixa Manu', 'Variável'];
-  const MESES = getMesesVisiveis();
-  const nMeses = MESES.length;
-  const nCols = 1 + nMeses + 1;
-  const soma = lista => lista.reduce((s, v) => s + v, 0);
-  const filtrando = !!STATE.ui?.filtrar_mes;
-  const mesAtivoNome = SEMANAS_MES.find(m => m.chave_mes === mesAtivo()).mes_nome;
+// ----- LANÇAMENTOS -----
+VIEWS_FN.historico = function() {
+  const ma = mesAtivo(), u = ui();
+  const todos = !!u.hist_todos;
+  const ids = new Set(STATE.budget_despesas.map(d => d.id));
+  const temOrfaos = STATE.lancamentos.some(l => !ids.has(l.categoria_id));
+  const grupos = gruposTela();
+  const fGrupo = grupos.includes(u.hist_filtro_grupo_d) ? u.hist_filtro_grupo_d : '';
+  const fCat = ids.has(u.hist_filtro_cat_d) || (u.hist_filtro_cat_d === '__orfaos' && temOrfaos) ? u.hist_filtro_cat_d : '';
 
-  let html = `
-    <h2>Orçamento de Despesas</h2>
-    <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap;justify-content:flex-end">
-      <button class="btn btn-small ${filtrando ? '' : 'ghost'}" onclick="app.toggleFiltroMes()">
-        ${filtrando ? `📅 Mostrando de ${mesAtivoNome} em diante` : '📅 Mostrar a partir do mês ativo'}
-      </button>
+  let lista = STATE.lancamentos.filter(l => todos || String(l.data).startsWith(ma));
+  if (fCat === '__orfaos') lista = lista.filter(l => !ids.has(l.categoria_id));
+  else if (fCat) lista = lista.filter(l => l.categoria_id === fCat);
+  else if (fGrupo) {
+    const doGrupo = new Set(STATE.budget_despesas.filter(d => d.grupo === fGrupo).map(d => d.id));
+    lista = lista.filter(l => doGrupo.has(l.categoria_id));
+  }
+  lista.sort((a, b) => String(b.data).localeCompare(String(a.data)) || ordemLanc(b) - ordemLanc(a));
+  const total = lista.reduce((s, l) => s + cent(l.valor), 0) / 100;
+
+  const optsGrupo = '<option value="">Todas as gavetas</option>' +
+    grupos.map(g => `<option value="${esc(g)}" ${g === fGrupo ? 'selected' : ''}>${esc(g)}</option>`).join('');
+  const optsCat = '<option value="">Todas as categorias</option>' +
+    (fGrupo ? [fGrupo] : grupos).map(g => `<optgroup label="${esc(g)}">` +
+      STATE.budget_despesas.filter(d => d.grupo === g).map(d => `<option value="${d.id}" ${d.id === fCat ? 'selected' : ''}>${esc(nomeCat(d))}</option>`).join('') +
+      '</optgroup>').join('') +
+    (temOrfaos ? `<option value="__orfaos" ${fCat === '__orfaos' ? 'selected' : ''}>Sem categoria (apagadas)</option>` : '');
+
+  let linhas = '';
+  if (todos) {
+    let mesAnterior = null;
+    lista.forEach(l => {
+      if (l.data !== mesAnterior) {
+        mesAnterior = l.data;
+        const soma = lista.filter(x => x.data === l.data).reduce((s, x) => s + cent(x.valor), 0) / 100;
+        linhas += `<div class="sep">${nomeMes(l.data)}<span>R$ ${fmtC(soma)}</span></div>`;
+      }
+      linhas += htmlLanc(l);
+    });
+  } else {
+    linhas = lista.map(htmlLanc).join('');
+  }
+
+  const absorvidos = fCat === 'extras_lazer' ? (function() {
+    const itens = [];
+    (todos ? calendario().map(m => m.chave_mes) : [ma]).forEach(mes => absorvidoDetalhadoMes(mes).forEach(d => itens.push({mes, ...d})));
+    if (!itens.length) return '';
+    itens.sort((a, b) => b.mes.localeCompare(a.mes) || b.valor - a.valor);
+    const soma = itens.reduce((s, x) => s + cent(x.valor), 0) / 100;
+    return `<div class="titulo" style="margin-top:20px"><h3>Estouros que Extras/Lazer cobriu</h3><span class="muted">R$ ${fmtC(soma)}</span></div>
+      <div class="bloco compacta">${itens.map(x => `<div class="lanc" onclick="app.verCategoria('${x.categoria_id}')">
+        <div class="la-cat">${esc(x.categoria)}</div>
+        <div class="la-val num num-bad">${fmtC(x.valor)}</div>
+        <div class="la-meta muted">${nomeMes(x.mes)} · ${esc(x.grupo)} · acima do limite</div>
+      </div>`).join('')}</div>`;
+  })() : '';
+
+  return `
+    <div class="titulo">
+      <h2>Lançamentos</h2>
+      <span class="muted">${lista.length} ${lista.length === 1 ? 'lançamento' : 'lançamentos'} · <b style="color:var(--text)">R$ ${fmtC(total)}</b></span>
     </div>
-    <div class="matrix-wrap">
-      <table class="matrix">
-        <thead>
-          <tr>
-            <th class="sticky-col">Categoria</th>
-            ${MESES.map(m => `<th class="num">${m.mes_nome}</th>`).join('')}
-            <th class="num tcol">Total</th>
-          </tr>
-        </thead>
-        <tbody>`;
+    <div class="filtros">
+      <div class="seg auto">
+        <button type="button" class="${todos ? '' : 'active'}" onclick="app.setHistFiltro('todos', false)">${nomeMes(ma)}</button>
+        <button type="button" class="${todos ? 'active' : ''}" onclick="app.setHistFiltro('todos', true)">Todos os meses</button>
+      </div>
+      <select class="in" aria-label="Gaveta" onchange="app.setHistFiltro('grupo_d', this.value)">${optsGrupo}</select>
+      <select class="in" aria-label="Categoria" onchange="app.setHistFiltro('cat_d', this.value)">${optsCat}</select>
+      ${fGrupo || fCat ? '<button type="button" class="btn btn-small ghost" onclick="app.limparHistFiltro()">Limpar</button>' : ''}
+    </div>
+    <div class="bloco">
+      <div class="lanc-cols so-pc"><div>Mês</div><div>Categoria</div><div>Descrição</div><div>Quem</div><div class="num">Valor</div><div></div></div>
+      ${lista.length ? linhas : `<div class="vazio">Nenhum lançamento${todos ? '' : ' em ' + nomeMes(ma)}${fGrupo || fCat ? ' com esse filtro' : ''}.</div>`}
+      ${lista.length > 1 ? `<div class="total-bar alinhada"><span>Total</span><b>R$ ${fmtC(total)}</b></div>` : ''}
+    </div>
+    ${absorvidos}
+  `;
+};
 
-  const fechados = STATE.ui?.grupos_fechados || [];
-  grupos.forEach(g => {
-    const despGrupo = STATE.budget_despesas.filter(d => d.grupo === g);
-    if (despGrupo.length === 0) return;
+// ----- ORÇAMENTO -----
+let ORC_ANO = null;      // ano mostrado na matriz
+let ORC_ZEROS = false;   // mostrar também as categorias sem limite no mês
+
+function htmlOrcMes() {
+  const ma = mesAtivo(), fechados = ui().grupos_fechados || [];
+  let total = 0;
+  const blocos = gruposTela().map(g => {
+    const itens = STATE.budget_despesas.filter(d => d.grupo === g).map(d => ({d, v: orcadoMesCategoria(d, ma)}));
+    if (!itens.length) return '';
+    const sub = itens.reduce((s, x) => s + x.v, 0);
+    total += sub;
     const fechado = fechados.includes(g);
-    html += `<tr class="group-header" onclick="app.toggleGrupo('${g}')" style="cursor:pointer">
-      <td colspan="${nCols}"><span style="display:inline-block;width:16px">${fechado ? '▶' : '▼'}</span> ${g}</td>
-    </tr>`;
+    const com = itens.filter(x => cent(x.v) > 0), sem = itens.length - com.length;
+    const linhas = (ORC_ZEROS ? itens : com).map(x => `<div class="orc-linha" onclick="app.abrirModalDespesa('${x.d.id}')">
+        <div class="l-nome">${esc(nomeCat(x.d))}</div>
+        <div class="num ${cent(x.v) > 0 ? '' : 'zero'}">${cent(x.v) > 0 ? fmtC(x.v) : '—'}</div>
+        <i>›</i>
+      </div>`).join('');
+    const mais = sem ? `<button type="button" class="orc-mais" onclick="app.toggleOrcZeros()">${ORC_ZEROS ? 'Esconder' : 'Mostrar'} ${sem} sem limite em ${nomeMes(ma)}</button>` : '';
+    return `<div class="bloco">
+      <div class="cab" style="grid-template-columns:1fr auto" onclick="app.toggleGrupo('${g}')">
+        <div class="l-nome"><span class="seta">${fechado ? '▸' : '▾'}</span>${esc(g)} <small>${com.length}</small></div>
+        <div class="num">${fmt(sub)}</div>
+      </div>
+      ${fechado ? '' : linhas + mais}
+    </div>`;
+  }).join('');
+  return `<div class="estreita">
+    ${blocos}
+    <div class="bloco"><div class="total-bar" style="border-top:none"><span>Limite de ${nomeMes(ma)}</span><b>R$ ${fmt(total)}</b></div></div>
+  </div>`;
+}
 
-    const subMes = new Array(nMeses).fill(0);
-    despGrupo.forEach(d => {
+function htmlOrcAno() {
+  const ma = mesAtivo(), anos = anosCalendario();
+  const ano = anos.includes(ORC_ANO) ? ORC_ANO : mesInfo(ma).ano;
+  const filtrando = !!ui().filtrar_mes && ano === mesInfo(ma).ano;
+  const MESES = calendario().filter(m => m.ano === ano && (!filtrando || m.chave_mes >= ma));
+  const nCols = MESES.length + 2;
+  const soma = lista => lista.reduce((s, v) => s + v, 0);
+  const fechados = ui().grupos_fechados || [];
+  const celula = v => `<td class="num ${cent(v) === 0 ? 'zero' : ''}">${cent(v) === 0 ? '—' : fmt(v)}</td>`;
+
+  let corpo = '';
+  const totalMes = new Array(MESES.length).fill(0);
+  gruposTela().forEach(g => {
+    const cats = STATE.budget_despesas.filter(d => d.grupo === g);
+    if (!cats.length) return;
+    const fechado = fechados.includes(g);
+    corpo += `<tr class="group-header" onclick="app.toggleGrupo('${g}')"><td colspan="${nCols}"><span class="seta">${fechado ? '▸' : '▾'}</span>${esc(g)}</td></tr>`;
+    const subMes = new Array(MESES.length).fill(0);
+    cats.forEach(d => {
       const vals = MESES.map(m => orcadoMesCategoria(d, m.chave_mes));
-      vals.forEach((v, i) => subMes[i] += v);
+      vals.forEach((v, i) => { subMes[i] += v; totalMes[i] += v; });
       if (fechado) return;
-      html += `<tr>
-        <td class="sticky-col"><a class="cat-link" onclick="app.abrirModalDespesa('${d.id}')">${d.categoria}</a></td>
-        ${vals.map(v => `<td class="num ${v === 0 ? 'zero':''}">${v === 0 ? '—' : fmt(v)}</td>`).join('')}
+      corpo += `<tr>
+        <td class="sticky-col"><a class="cat-link" onclick="app.abrirModalDespesa('${d.id}')">${esc(nomeCat(d))}</a></td>
+        ${vals.map(celula).join('')}
         <td class="num tcol">${fmt(soma(vals))}</td>
       </tr>`;
     });
-
-    html += `<tr class="subtotal-row">
-      <td class="sticky-col">Subtotal ${g}</td>
+    corpo += `<tr class="subtotal-row">
+      <td class="sticky-col">Subtotal ${esc(g)}</td>
       ${subMes.map(v => `<td class="num">${fmt(v)}</td>`).join('')}
       <td class="num tcol">${fmt(soma(subMes))}</td>
     </tr>`;
   });
-
-  // Linha total por mês
-  const totalMes = MESES.map(m => orcadoTotalDespesasMes(m.chave_mes));
-  html += `<tr class="total-row">
-    <td class="sticky-col"><strong>TOTAL</strong></td>
+  corpo += `<tr class="total-row">
+    <td class="sticky-col">TOTAL</td>
     ${totalMes.map(v => `<td class="num">${fmt(v)}</td>`).join('')}
     <td class="num tcol">${fmt(soma(totalMes))}</td>
   </tr>`;
 
-  html += `</tbody></table></div>
-    <div style="margin-top:12px"><button class="btn" onclick="app.abrirModalNovaDespesa()">+ Nova categoria</button></div>`;
-  return html;
-};
-
-// ----- HISTÓRICO DE LANÇAMENTOS -----
-VIEWS_FN.lancamentos_historico = function() {
-  STATE.ui = STATE.ui || {};
-  const fMesD = SEMANAS_MES.some(m => m.chave_mes === STATE.ui.hist_filtro_mes_d) ? STATE.ui.hist_filtro_mes_d : '';
-  const fGrupoD = STATE.ui.hist_filtro_grupo_d || '';
-  const fCatD = STATE.ui.hist_filtro_cat_d || '';
-
-  const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-
-  // Filtra despesas
-  let lancD = [...STATE.lancamentos];
-  if (fMesD) lancD = lancD.filter(l => l.data === fMesD);
-  if (fGrupoD) {
-    const idsDoGrupo = new Set(STATE.budget_despesas.filter(d => d.grupo === fGrupoD).map(d => d.id));
-    lancD = lancD.filter(l => idsDoGrupo.has(l.categoria_id));
-  }
-  if (fCatD) lancD = lancD.filter(l => l.categoria_id === fCatD);
-  lancD.sort((a,b) => b.data.localeCompare(a.data));
-
-  // Options de mês (todos os meses do horizonte)
-  const mesOpts = (sel) => `<option value="">Todos os meses</option>` +
-    SEMANAS_MES.map(m => `<option value="${m.chave_mes}" ${m.chave_mes === sel ? 'selected' : ''}>${m.mes_nome}</option>`).join('');
-
-  // Categorias de despesa agrupadas por "grupo"
-  const grupos = [...new Set(STATE.budget_despesas.map(d => d.grupo))];
-  const grupoFiltroOpts = `<option value="">Todos os grupos</option>` +
-    grupos.map(g => `<option value="${esc(g)}" ${g === fGrupoD ? 'selected' : ''}>${esc(g)}</option>`).join('');
-  // Para o dropdown de categoria por linha (edição): sempre mostra todas
-  const catDOptsBase = (selId) => grupos.map(g =>
-    `<optgroup label="${esc(g)}">` +
-      STATE.budget_despesas.filter(d => d.grupo === g).map(d =>
-        `<option value="${d.id}" ${d.id === selId ? 'selected' : ''}>${esc(d.categoria)}</option>`
-      ).join('') +
-    `</optgroup>`
-  ).join('');
-  // Para o dropdown do filtro: respeita o grupo selecionado (mostra só categorias daquele grupo)
-  const gruposVisiveis = fGrupoD ? [fGrupoD] : grupos;
-  const catDFiltroOpts = `<option value="">Todas as categorias</option>` + gruposVisiveis.map(g =>
-    `<optgroup label="${esc(g)}">` +
-      STATE.budget_despesas.filter(d => d.grupo === g).map(d =>
-        `<option value="${d.id}" ${d.id === fCatD ? 'selected' : ''}>${esc(d.categoria)}</option>`
-      ).join('') +
-    `</optgroup>`
-  ).join('');
-
-  // Totais filtrados
-  const totalD = lancD.reduce((s,l) => s + Number(l.valor), 0);
-
-  const linhaDesp = (l) => {
-    const cat = STATE.budget_despesas.find(d => d.id === l.categoria_id);
-    const mesNome = SEMANAS_MES.find(m => m.chave_mes === l.data)?.mes_nome || l.data;
-    return `<tr>
-      <td>${mesNome}</td>
-      <td>${esc(l.autor)}</td>
-      <td>${cat ? esc(cat.categoria) : '?'}</td>
-      <td class="num">${fmt(l.valor)}</td>
-      <td class="muted">${esc(l.descricao || '')}</td>
-      <td style="white-space:nowrap;">
-        <button class="btn btn-small ghost" onclick="app.abrirModalEditarLanc('${l.id}')" title="Editar">✏️</button>
-        <button class="btn btn-small danger" onclick="app.deleteLancamento('${l.id}')">🗑</button>
-      </td>
-    </tr>`;
-  };
-
   return `
-    <h2>Lançamentos</h2>
-
-    <div class="section">
-      <h3>Despesas <span class="muted" style="font-weight:400; font-size:13px;">— ${lancD.length} ${lancD.length === 1 ? 'lançamento' : 'lançamentos'} • R$ ${fmt(totalD)}</span></h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
-        <select onchange="app.setHistFiltro('mes_d', this.value)" style="min-width:140px;">${mesOpts(fMesD)}</select>
-        <select onchange="app.setHistFiltro('grupo_d', this.value)" style="min-width:140px;">${grupoFiltroOpts}</select>
-        <select onchange="app.setHistFiltro('cat_d', this.value)" style="min-width:200px;">${catDFiltroOpts}</select>
-        ${(fMesD || fGrupoD || fCatD) ? `<button class="btn btn-small ghost" onclick="app.limparHistFiltro()">Limpar</button>` : ''}
-      </div>
-      ${lancD.length === 0 ? '<div class="muted">Nenhum lançamento.</div>' : `
-      <table>
-        <thead><tr><th>Data</th><th>Autor</th><th>Categoria</th><th class="num">Valor</th><th>Descrição</th><th></th></tr></thead>
-        <tbody>${lancD.map(linhaDesp).join('')}</tbody>
-        <tfoot><tr class="hist-total-row">
-          <td colspan="3">Total ${fMesD || fCatD ? '(filtrado)' : ''}</td>
-          <td class="num">R$ ${fmt(totalD)}</td>
-          <td colspan="2"></td>
-        </tr></tfoot>
-      </table>`}
-      ${fCatD === 'extras_lazer' ? (function(){
-        const mesesParaAnalisar = fMesD ? [fMesD] : SEMANAS_MES.map(m => m.chave_mes);
-        const linhasAbs = [];
-        mesesParaAnalisar.forEach(mes => {
-          const detalhes = absorvidoDetalhadoMes(mes);
-          detalhes.forEach(d => linhasAbs.push({mes, ...d}));
-        });
-        linhasAbs.sort((a,b) => b.mes.localeCompare(a.mes) || b.valor - a.valor);
-        const totalAbs = linhasAbs.reduce((s,x) => s + x.valor, 0);
-        const tituloMes = fMesD ? ` em ${SEMANAS_MES.find(m=>m.chave_mes===fMesD)?.mes_nome || fMesD}` : '';
-        return `
-        <h3 style="margin-top:24px;">Absorvido de outras categorias${tituloMes} <span class="muted" style="font-weight:400; font-size:13px;">— ${linhasAbs.length} ${linhasAbs.length === 1 ? 'estouro' : 'estouros'} • R$ ${fmt(totalAbs)}</span></h3>
-        <div class="muted" style="font-size:12px; margin-bottom:10px;">Estouros de outras categorias que reduziram o saldo de Extras/Lazer ${fMesD ? 'neste mês' : 'em cada mês'}.</div>
-        ${linhasAbs.length === 0 ? '<div class="muted">Nenhum estouro absorvido no período.</div>' : `
-        <table>
-          <thead><tr><th>Mês</th><th>Categoria</th><th>Grupo</th><th class="num">Valor absorvido</th></tr></thead>
-          <tbody>
-            ${linhasAbs.map(x => {
-              const nomeMes = SEMANAS_MES.find(m=>m.chave_mes===x.mes)?.mes_nome || x.mes;
-              return `<tr>
-                <td>${nomeMes}</td>
-                <td>${esc(x.categoria)}</td>
-                <td class="muted">${esc(x.grupo)}</td>
-                <td class="num num-bad">${fmt(x.valor)}</td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-          <tfoot><tr class="hist-total-row">
-            <td colspan="3">Total absorvido${tituloMes}</td>
-            <td class="num">R$ ${fmt(totalAbs)}</td>
-          </tr></tfoot>
-        </table>`}`;
-      })() : ''}
+    <div class="chips">
+      ${anos.length > 1 ? anos.map(a => `<button type="button" class="chip ${a === ano ? 'active' : ''}" onclick="app.setOrcAno(${a})">${a}</button>`).join('') : ''}
+      ${ano === mesInfo(ma).ano ? `<button type="button" class="chip ${filtrando ? 'active' : ''}" onclick="app.toggleFiltroMes()">Só de ${nomeMes(ma)} em diante</button>` : ''}
     </div>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead><tr>
+          <th class="sticky-col">Categoria</th>
+          ${MESES.map(m => `<th class="num ${m.chave_mes === ma ? 'atual' : ''}">${m.mes_nome}</th>`).join('')}
+          <th class="num tcol">Total${filtrando ? '' : ' ' + ano}</th>
+        </tr></thead>
+        <tbody>${corpo}</tbody>
+      </table>
+    </div>`;
+}
 
-    ${STATE.ui?.editing_lanc_id ? (function(){
-      const l = STATE.lancamentos.find(x => x.id === STATE.ui.editing_lanc_id);
-      if (!l) return '';
-      const isParcela = !!l.parcela_grupo;
-      const catDOptsEdit = grupos.map(g =>
-        `<optgroup label="${esc(g)}">` +
-          STATE.budget_despesas.filter(d => d.grupo === g).map(d =>
-            `<option value="${d.id}" ${d.id === l.categoria_id ? 'selected' : ''}>${esc(d.categoria)}</option>`
-          ).join('') +
-        `</optgroup>`
-      ).join('');
-      return `
-      <div class="modal-overlay" onclick="if (event.target === this) app.fecharModalEdicao()">
-        <div class="modal">
-          <div class="modal-header">
-            <h3>Editar despesa</h3>
-            <button onclick="app.fecharModalEdicao()" title="Fechar">✕</button>
-          </div>
-          <div class="modal-body">
-            ${isParcela ? `<div style="font-size:12px; padding:10px 12px; background:rgba(96,165,250,0.1); border:1px solid var(--accent); border-radius:6px; margin-bottom:14px; color:var(--text);">
-              ℹ️ Esta despesa é a <strong>parcela ${l.parcela_n}/${l.parcela_total}</strong> de um grupo de parcelas. Editar afeta só esta linha.
-            </div>` : ''}
-            <form id="form-editar-lanc" onsubmit="app.salvarEdicaoLanc(event); return false;">
-              <div class="form-row">
-                <label>Categoria</label>
-                <select name="categoria_id" required>${catDOptsEdit}</select>
-              </div>
-              <div class="form-row">
-                <label>Mês</label>
-                <input type="month" name="data" value="${l.data}" oninput="app.atualizarPreviewParcelasEdicao(this.form)" required>
-              </div>
-              <div class="form-row">
-                <label>Valor (R$)</label>
-                <input type="number" name="valor" step="0.01" min="0" value="${l.valor}" oninput="app.atualizarPreviewParcelasEdicao(this.form)" required>
-              </div>
-              <div class="form-row">
-                <label>Autor</label>
-                <select name="autor">
-                  <option value="Felipe" ${l.autor === 'Felipe' ? 'selected' : ''}>Felipe</option>
-                  <option value="Manuella" ${l.autor === 'Manuella' ? 'selected' : ''}>Manuella</option>
-                </select>
-              </div>
-              <div class="form-row">
-                <label>Descrição</label>
-                <input type="text" name="descricao" value="${esc(l.descricao || '')}">
-              </div>
-              ${!isParcela ? `
-              <div class="form-row">
-                <label>Parcelar?</label>
-                <div>
-                  <label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer;">
-                    <input type="checkbox" name="parcelar" onchange="app.toggleParcelasEdicao(this.form)" style="width:auto;">
-                    Converter em parcelas mensais
-                  </label>
-                </div>
-              </div>
-              <div class="form-row" id="edit-parcelas-row" style="display:none;">
-                <label>Nº de parcelas</label>
-                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                  <input type="number" name="parcelas" min="2" max="24" value="2" oninput="app.atualizarPreviewParcelasEdicao(this.form)" style="width:90px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:14px;">
-                  <span class="muted" id="edit-parcelas-preview" style="font-size:13px;"></span>
-                </div>
-              </div>
-              ` : `
-              <div class="form-row">
-                <label>Reparcelar grupo</label>
-                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                  <input type="number" id="reparcelas-n" min="1" max="24" value="${l.parcela_total}" style="width:80px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:14px;">
-                  <span class="muted" style="font-size:12px;">parcela(s) — atual: ${l.parcela_total}x</span>
-                  <button type="button" class="btn btn-small" onclick="app.reparcelarGrupo('${l.parcela_grupo}')">Reparcelar tudo</button>
-                </div>
-              </div>
-              <div class="muted" style="font-size:11px; margin:-6px 0 12px 172px; line-height:1.5;">
-                Recria todas as parcelas do grupo mantendo o valor total, mês inicial e descrição. Categoria e autor usam o que estiver editado acima.
-              </div>
-              `}
-            </form>
-          </div>
-          <div class="modal-footer">
-            <button class="btn ghost" onclick="app.fecharModalEdicao()">Cancelar</button>
-            <button class="btn" onclick="document.getElementById('form-editar-lanc').requestSubmit()">Salvar</button>
-          </div>
+VIEWS_FN.orcamento = function() {
+  const modo = ui().orc_modo || (telaEstreita() ? 'mes' : 'ano');
+  return `
+    <div class="titulo">
+      <h2>Orçamento</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="seg auto">
+          <button type="button" class="${modo === 'mes' ? 'active' : ''}" onclick="app.setOrcModo('mes')">${nomeMes(mesAtivo())}</button>
+          <button type="button" class="${modo === 'ano' ? 'active' : ''}" onclick="app.setOrcModo('ano')">Ano inteiro</button>
         </div>
-      </div>`;
-    })() : ''}
+        <button type="button" class="btn btn-small" onclick="app.abrirModalNovaDespesa()">+ Categoria</button>
+      </div>
+    </div>
+    ${modo === 'mes' ? htmlOrcMes() : htmlOrcAno()}
   `;
 };
 
 // ----- CONFIG -----
+let promptInstalar = null;
+
 VIEWS_FN.config = function() {
+  const instalado = (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
+    || (typeof navigator !== 'undefined' && navigator.standalone === true);
   return `
-    <h2>Configurações</h2>
-    <div class="section">
-      <h3>Parâmetros</h3>
-      <div class="form-row">
-        <label>Mês ativo</label>
-        <select onchange="STATE.config.mes_ativo=this.value; saveState(); render();">
-          ${SEMANAS_MES.map(m => `<option value="${m.chave_mes}" ${m.chave_mes===mesAtivo()?'selected':''}>${m.mes_nome}</option>`).join('')}
-        </select>
+    <div class="estreita">
+      <div class="titulo"><h2>Configurações</h2><span class="muted">versão ${VERSAO}</span></div>
+      <div class="cartao">
+        <h3>Sincronização na nuvem</h3>
+        <div class="campo">
+          <label for="cfg-url">Endereço da nuvem</label>
+          <input class="in" id="cfg-url" type="url" inputmode="url" value="${esc(STATE.config.sync_url || '')}" placeholder="https://script.google.com/macros/s/.../exec" onchange="app.setSyncUrl(this.value)">
+        </div>
+        <div class="botoes">
+          <button type="button" class="btn" onclick="app.syncDownloadNow()">Baixar da nuvem</button>
+          <button type="button" class="btn ghost" onclick="app.syncUploadNow()">Enviar pra nuvem</button>
+        </div>
+        <p>Com o endereço preenchido, cada lançamento é enviado sozinho e junta com o que a outra pessoa lançou. Se a nuvem estiver vazia (primeira vez), use “Enviar pra nuvem”.</p>
       </div>
-    </div>
-    <div class="section">
-      <h3>Sincronização na nuvem</h3>
-      <div class="form-row">
-        <label>URL do backend</label>
-        <input type="text" value="${STATE.config.sync_url || ''}" placeholder="https://script.google.com/macros/s/.../exec" onchange="app.setSyncUrl(this.value)">
+      <div class="cartao">
+        <h3>Usar como aplicativo</h3>
+        ${instalado ? '<p style="margin-top:0;color:var(--good)">✓ Já está instalado neste aparelho.</p>' : `
+        ${promptInstalar ? '<div class="botoes" style="margin:0 0 10px"><button type="button" class="btn" onclick="app.instalar()">Instalar neste aparelho</button></div>' : ''}
+        <ul class="passos">
+          <li><b>Android (Chrome):</b> menu ⋮ → “Adicionar à tela inicial”.</li>
+          <li><b>iPhone (Safari):</b> botão Compartilhar → “Adicionar à Tela de Início”.</li>
+        </ul>
+        <p>O ícone abre o orçamento em tela cheia, sem a barra do navegador.</p>`}
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn" onclick="app.syncDownloadNow()">⬇️ Baixar da nuvem</button>
-        <button class="btn ghost" onclick="app.syncUploadNow()">⬆️ Enviar pra nuvem</button>
+      <details class="cartao">
+        <summary>Semanas de cada mês</summary>
+        <p>Usado só pelas categorias “Por semana”. O mês conta 5 semanas quando tem 5 sábados ou 5 domingos.</p>
+        <table class="tabela">
+          <thead><tr><th>Mês</th><th class="num">Semanas</th></tr></thead>
+          <tbody>${calendario().map(m => `<tr><td>${m.mes_nome}</td><td class="num">${m.semanas}</td></tr>`).join('')}</tbody>
+        </table>
+      </details>
+      <div class="cartao">
+        <h3>Dados deste aparelho</h3>
+        <p style="margin-top:0">Apaga o que está guardado neste aparelho e desliga a sincronização dele. A nuvem e os outros aparelhos não mudam.</p>
+        <div class="botoes"><button type="button" class="btn perigo" onclick="app.resetarTudo()">Resetar este aparelho</button></div>
       </div>
-      <p class="muted" style="margin-top:8px;font-size:12px">Com a URL preenchida, cada edição sincroniza automaticamente e é juntada com o que a outra pessoa lançou. Se a nuvem estiver vazia (primeira vez), use "Enviar pra nuvem".</p>
-    </div>
-    <div class="section">
-      <h3>Dados locais</h3>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn danger" onclick="app.resetarTudo()">🔄 Resetar tudo (apagar lançamentos)</button>
-      </div>
-    </div>
-    <div class="section">
-      <h3>Semanas por mês (referência fixa)</h3>
-      <table>
-        <thead><tr><th>Mês</th><th class="num">Dias úteis</th><th class="num">Semanas</th></tr></thead>
-        <tbody>
-          ${SEMANAS_MES.map(m => `<tr><td>${m.mes_nome}</td><td class="num">${m.dias_uteis}</td><td class="num">${m.semanas}</td></tr>`).join('')}
-        </tbody>
-      </table>
     </div>
   `;
 };
@@ -1770,29 +1891,63 @@ VIEWS_FN.config = function() {
 // 6. AÇÕES (window.app)
 // ==========================================================
 
+let EDIT_ID = null; // lançamento aberto na janela de edição
+let CAT = null;     // rascunho da categoria em edição: só entra nos dados ao salvar
+
 const app = {
   navigate(view) {
     VIEW_ATUAL = view;
-    gavetaAtiva = null;
+    this.fecharModal();
+    render();
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  },
+
+  // ===== Mês da tela (cada aparelho tem o seu) =====
+  setMes(chave) {
+    if (!mesInfo(chave)) return;
+    MES_TELA = chave;
+    mesEscolhido = true;
+    FORM.mes = null;
     render();
   },
-  selectGaveta(g) { gavetaAtiva = g; render(); },
+  mudarMes(passo) {
+    const novo = somaMes(mesAtivo(), passo);
+    if (novo >= MES_INICIAL) this.setMes(novo);
+  },
 
   toggleGrupo(g) {
-    STATE.ui = STATE.ui || {grupos_fechados: []};
-    STATE.ui.grupos_fechados = STATE.ui.grupos_fechados || [];
-    const i = STATE.ui.grupos_fechados.indexOf(g);
-    if (i >= 0) STATE.ui.grupos_fechados.splice(i, 1);
-    else STATE.ui.grupos_fechados.push(g);
+    const u = ui();
+    u.grupos_fechados = u.grupos_fechados || [];
+    const i = u.grupos_fechados.indexOf(g);
+    if (i >= 0) u.grupos_fechados.splice(i, 1);
+    else u.grupos_fechados.push(g);
     saveState();
     render();
   },
-  setSubtabLancamentos(tab) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.subtab_lancamentos = tab;
+  toggleGrupoDashboard(g) {
+    const u = ui();
+    u.grupos_fechados_dashboard = u.grupos_fechados_dashboard || [];
+    const i = u.grupos_fechados_dashboard.indexOf(g);
+    if (i >= 0) u.grupos_fechados_dashboard.splice(i, 1);
+    else u.grupos_fechados_dashboard.push(g);
     saveState();
     render();
   },
+  setDashFiltro(f) {
+    DASH_FILTRO = f;
+    render();
+  },
+  // Abre os lançamentos da categoria no mês da tela
+  verCategoria(id) {
+    const u = ui();
+    u.hist_todos = false;
+    u.hist_filtro_grupo_d = '';
+    u.hist_filtro_cat_d = id;
+    saveState();
+    this.navigate('historico');
+  },
+
+  // ===== Sincronização =====
   setSyncUrl(url) {
     STATE.config.sync_url = (url || '').trim();
     // Outra nuvem: as marcas de edição eram da anterior
@@ -1812,455 +1967,462 @@ const app = {
     if (r.mudou) render();
     alert(r.ok ? 'Enviado pra nuvem.' : 'NÃO foi enviado: ' + (r.erro || 'sincronização interrompida') + '. Os dados continuam salvos neste aparelho.');
   },
-  toggleFiltroMes() {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.filtrar_mes = !STATE.ui.filtrar_mes;
-    saveState();
-    render();
-  },
-  toggleGrupoDashboard(g) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.grupos_fechados_dashboard = STATE.ui.grupos_fechados_dashboard || [];
-    const i = STATE.ui.grupos_fechados_dashboard.indexOf(g);
-    if (i >= 0) STATE.ui.grupos_fechados_dashboard.splice(i, 1);
-    else STATE.ui.grupos_fechados_dashboard.push(g);
-    saveState();
-    render();
+  // Toque no aviso de sincronização do cabeçalho
+  async syncAgora() {
+    if (!STATE.config?.sync_url) { this.navigate('config'); return; }
+    const r = await sincronizar({enviarSeVazia: true});
+    if (r.mudou) render();
+    if (r.ok) toast('Sincronizado');
+    else toast('Não sincronizou: ' + (r.erro || 'tente de novo') + '. Está salvo neste aparelho.', true);
   },
 
-  atualizarValorDespesa(form) {
-    const cat_id = form.querySelector('[name="categoria_id"]')?.value;
-    const mes = form.querySelector('[name="data"]')?.value;
-    const inputValor = form.querySelector('[name="valor"]');
-    if (!cat_id || !mes || !inputValor) return;
-    const d = STATE.budget_despesas.find(x => x.id === cat_id);
-    if (!d) return;
-    const valor = orcadoMesCategoria(d, mes);
-    if (valor > 0) inputValor.value = Math.round(valor);
-    this.atualizarPreviewParcelas(form);
-  },
-  toggleParcelas(form) {
-    const checked = form.querySelector('[name="parcelar"]').checked;
-    const row = document.getElementById('parcelas-row');
-    if (row) row.style.display = checked ? 'grid' : 'none';
-    this.atualizarPreviewParcelas(form);
-  },
-  atualizarPreviewParcelas(form) {
-    const preview = document.getElementById('parcelas-preview');
-    if (!preview) return;
-    const parcelar = form.querySelector('[name="parcelar"]')?.checked;
-    if (!parcelar) { preview.textContent = ''; return; }
-    const valor = parseFloat(form.querySelector('[name="valor"]')?.value) || 0;
-    const n = Math.max(2, parseInt(form.querySelector('[name="parcelas"]')?.value) || 2);
-    const mesBase = form.querySelector('[name="data"]')?.value;
-    if (!mesBase || !valor) { preview.textContent = ''; return; }
-    const idxBase = SEMANAS_MES.findIndex(m => m.chave_mes === mesBase);
-    if (idxBase < 0) { preview.textContent = ''; return; }
-    const meses = [];
-    for (let i = 0; i < n && idxBase + i < SEMANAS_MES.length; i++) {
-      meses.push(SEMANAS_MES[idxBase + i].mes_nome);
+  // ===== Lançar despesa =====
+  formCampo(campo, valor) {
+    FORM[campo] = valor;
+    if (campo === 'mes') {
+      const dica = document.getElementById('cat-dica');
+      if (dica) dica.innerHTML = htmlDica();
     }
-    const parcelaValor = valor / n;
-    const fora = n - meses.length;
-    const aviso = fora > 0 ? ` ⚠️ ${fora} parcela(s) fora do horizonte` : '';
-    preview.textContent = `→ ${n}x de R$ ${parcelaValor.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2})} (${meses.join(', ')})${aviso}`;
+    atualizarForm();
+  },
+  buscarCategoria(texto) {
+    FORM.busca = texto;
+    const lista = document.getElementById('cat-lista');
+    if (lista) lista.innerHTML = htmlListaCats();
+  },
+  escolherCategoria(id) {
+    FORM.cat = id;
+    FORM.trocando = false;
+    FORM.busca = '';
+    render();
+    if (!FORM.valor) {
+      const campo = document.getElementById('f-valor');
+      if (campo && campo.focus) campo.focus();
+    }
+  },
+  escolherPrimeira() {
+    const achadas = categoriasBusca();
+    if (achadas.length) this.escolherCategoria(achadas[0].id);
+  },
+  trocarCategoria() {
+    FORM.trocando = true;
+    render();
+    const busca = document.getElementById('f-busca');
+    if (busca && busca.focus && !telaEstreita()) busca.focus();
+  },
+  abrirGrupoCats(g) {
+    FORM.abertos[g] = !FORM.abertos[g];
+    const lista = document.getElementById('cat-lista');
+    if (lista) lista.innerHTML = htmlListaCats();
+  },
+  // O limite é só uma sugestão: entra no valor quando a pessoa toca
+  usarValor(v) {
+    FORM.valor = formatNum(v);
+    const campo = document.getElementById('f-valor');
+    if (campo) campo.value = FORM.valor;
+    atualizarForm();
   },
 
   salvarLancamentoDespesa(e) {
     const f = new FormData(e.target);
-    const valor = parseFloat(f.get('valor')) || 0;
-    const dataBase = f.get('data');
-    const autor = f.get('autor');
+    const valor = parseNum(f.get('valor'));
     const categoria_id = f.get('categoria_id');
-    const descricaoBase = f.get('descricao') || '';
-    const parcelar = f.get('parcelar') === 'on';
-    const n = parcelar ? Math.max(2, Math.min(24, parseInt(f.get('parcelas')) || 2)) : 1;
+    const cat = STATE.budget_despesas.find(d => d.id === categoria_id);
+    if (!(valor > 0)) { toast('Digite o valor', true); return; }
+    if (!cat) { toast('Escolha a categoria', true); return; }
+    const data = /^\d{4}-\d{2}$/.test(f.get('data') || '') ? f.get('data') : mesAtivo();
+    const autor = f.get('autor') || 'Manuella';
+    const descricao = String(f.get('descricao') || '').trim();
+    const n = f.get('parcelar') === 'on' ? numParcelas(f.get('parcelas')) : 1;
 
-    if (n === 1) {
-      STATE.lancamentos.push({
-        id: 'l_' + Date.now(),
-        data: dataBase,
-        autor, categoria_id, valor,
-        descricao: descricaoBase,
-      });
-      statusMsg('Despesa lançada!');
-    } else {
-      const idxBase = SEMANAS_MES.findIndex(m => m.chave_mes === dataBase);
-      if (idxBase < 0) { alert('Mês base inválido.'); return; }
-      const cabem = Math.min(n, SEMANAS_MES.length - idxBase);
-      if (cabem < n && !confirm(`Só cabem ${cabem} de ${n} parcelas no horizonte (até dez-27). Criar mesmo assim ${cabem} parcelas?`)) return;
-      const grupoId = 'pg_' + Date.now();
-      // Divide em centavos pra não acumular erro; última parcela absorve o resto
-      const totalCent = Math.round(valor * 100);
-      const baseCent = Math.floor(totalCent / cabem);
-      const restoCent = totalCent - baseCent * cabem;
-      for (let i = 0; i < cabem; i++) {
-        const mes = SEMANAS_MES[idxBase + i].chave_mes;
-        const vCent = (i === cabem - 1) ? baseCent + restoCent : baseCent;
-        STATE.lancamentos.push({
-          id: 'l_' + Date.now() + '_' + i,
-          data: mes,
-          autor, categoria_id,
-          valor: vCent / 100,
-          descricao: (descricaoBase ? descricaoBase + ' ' : '') + `[${i+1}/${n}]`,
-          parcela_grupo: grupoId,
-          parcela_n: i + 1,
-          parcela_total: n,
-        });
-      }
-      statusMsg(`Parcelada em ${cabem}x!`);
-    }
+    if (n === 1) STATE.lancamentos.push({id: 'l_' + novoId(), data, autor, categoria_id, valor, descricao});
+    else criarParcelas({valor, mes: data, n, autor, categoria_id, descricao});
     saveState();
-    e.target.reset();
+    limparForm();
+    if (e.target.reset) e.target.reset();
     render();
+    toast(`✓ ${nomeCat(cat)} · R$ ${fmtC(valor)}${n > 1 ? ` em ${n}x` : ''}`);
   },
 
-  deleteLancamento(id) {
-    if (!confirm('Apagar este lançamento?')) return;
-    STATE.lancamentos = STATE.lancamentos.filter(l => l.id !== id);
-    saveState(); render();
-  },
-
+  // ===== Lançamentos =====
   setHistFiltro(campo, valor) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui['hist_filtro_' + campo] = valor;
-    // Quando muda o grupo, reseta a categoria (que pode estar em outro grupo)
-    if (campo === 'grupo_d') STATE.ui.hist_filtro_cat_d = '';
+    const u = ui();
+    if (campo === 'todos') u.hist_todos = !!valor;
+    else u['hist_filtro_' + campo] = valor;
+    // Ao trocar a gaveta, a categoria escolhida pode ser de outra
+    if (campo === 'grupo_d') u.hist_filtro_cat_d = '';
     saveState();
     render();
   },
   limparHistFiltro() {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.hist_filtro_mes_d = ''; STATE.ui.hist_filtro_grupo_d = ''; STATE.ui.hist_filtro_cat_d = '';
+    const u = ui();
+    u.hist_filtro_grupo_d = '';
+    u.hist_filtro_cat_d = '';
     saveState();
     render();
   },
-  editLanc(id, field, value) {
+  deleteLancamento(id) {
     const l = STATE.lancamentos.find(x => x.id === id);
     if (!l) return;
-    l[field] = field === 'valor' ? (parseFloat(value) || 0) : value;
+    if (!confirm(l.parcela_grupo ? `Apagar só esta parcela (${l.parcela_n}/${l.parcela_total})? As outras continuam.` : 'Apagar este lançamento?')) return;
+    STATE.lancamentos = STATE.lancamentos.filter(x => x.id !== id);
     saveState();
-    statusMsg('Lançamento atualizado');
-    // Re-render só quando muda algo que afeta filtro/ordem, pra não perder foco do input
-    if (field === 'data' || field === 'categoria_id') render();
-  },
-
-  // ===== Modal de edição de despesa =====
-  abrirModalEditarLanc(id) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.editing_lanc_id = id;
+    this.fecharModal();
     render();
+    toast('Lançamento apagado');
   },
-  fecharModalEdicao() {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.editing_lanc_id = null;
-    render();
-  },
-  toggleParcelasEdicao(form) {
-    const checked = form.querySelector('[name="parcelar"]').checked;
-    const row = document.getElementById('edit-parcelas-row');
-    if (row) row.style.display = checked ? 'grid' : 'none';
-    this.atualizarPreviewParcelasEdicao(form);
-  },
-  atualizarPreviewParcelasEdicao(form) {
-    const preview = document.getElementById('edit-parcelas-preview');
-    if (!preview) return;
-    const parcelarChk = form.querySelector('[name="parcelar"]');
-    if (!parcelarChk || !parcelarChk.checked) { preview.textContent = ''; return; }
-    const valor = parseFloat(form.querySelector('[name="valor"]')?.value) || 0;
-    const n = Math.max(2, parseInt(form.querySelector('[name="parcelas"]')?.value) || 2);
-    const mesBase = form.querySelector('[name="data"]')?.value;
-    if (!mesBase || !valor) { preview.textContent = ''; return; }
-    const idxBase = SEMANAS_MES.findIndex(m => m.chave_mes === mesBase);
-    if (idxBase < 0) { preview.textContent = ''; return; }
-    const meses = [];
-    for (let i = 0; i < n && idxBase + i < SEMANAS_MES.length; i++) meses.push(SEMANAS_MES[idxBase + i].mes_nome);
-    const parcelaValor = valor / n;
-    const fora = n - meses.length;
-    const aviso = fora > 0 ? ` ⚠️ ${fora} parcela(s) fora do horizonte` : '';
-    preview.textContent = `→ ${n}x de R$ ${parcelaValor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} (${meses.join(', ')})${aviso}`;
-  },
-  reparcelarGrupo(grupoId) {
-    const inputN = document.getElementById('reparcelas-n');
-    const novoN = Math.max(1, Math.min(24, parseInt(inputN?.value) || 1));
-    const parcelas = STATE.lancamentos.filter(l => l.parcela_grupo === grupoId);
-    if (parcelas.length === 0) { alert('Grupo não encontrado.'); return; }
-
-    // Pega a parcela atualmente em edição (pode ter alterações pendentes feitas no modal)
-    const currentId = STATE.ui?.editing_lanc_id;
-    const current = STATE.lancamentos.find(l => l.id === currentId) || parcelas[0];
-
-    if (!confirm(`Reparcelar de ${parcelas.length}x para ${novoN}x? As ${parcelas.length} parcelas atuais serão substituídas.`)) return;
-
-    // Soma total da compra (todas as parcelas)
-    const total = parcelas.reduce((s, p) => s + Number(p.valor), 0);
-    // Mês inicial do grupo (parcela 1/N)
-    const firstMonth = parcelas.map(p => p.data).sort()[0];
-    // Descrição base: tira o sufixo [X/Y] do final
-    const rawDesc = current.descricao || parcelas[0].descricao || '';
-    const descBase = rawDesc.replace(/\s*\[\d+\/\d+\]\s*$/, '').trim();
-    // Autor e categoria: usa a versão (possivelmente editada) da parcela em edição
-    const autor = current.autor;
-    const categoria_id = current.categoria_id;
-
-    // Remove todas as parcelas do grupo antigo
+  deleteGrupoParcelas(grupoId) {
+    const n = STATE.lancamentos.filter(l => l.parcela_grupo === grupoId).length;
+    if (!n || !confirm(`Apagar as ${n} parcelas desta compra?`)) return;
     STATE.lancamentos = STATE.lancamentos.filter(l => l.parcela_grupo !== grupoId);
-
-    const idxBase = SEMANAS_MES.findIndex(m => m.chave_mes === firstMonth);
-    if (idxBase < 0) { alert('Mês inicial inválido.'); return; }
-    const cabem = Math.min(novoN, SEMANAS_MES.length - idxBase);
-    if (cabem < novoN && !confirm(`Só cabem ${cabem} de ${novoN} parcelas no horizonte (até dez-27). Continuar com ${cabem}?`)) return;
-
-    if (cabem === 1) {
-      // Vira lançamento único (sem parcela_grupo)
-      STATE.lancamentos.push({
-        id: 'l_' + Date.now(),
-        data: firstMonth,
-        autor, categoria_id,
-        valor: total,
-        descricao: descBase,
-      });
-      statusMsg(`Convertido em lançamento único (R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})})`);
-    } else {
-      const novoGrupoId = 'pg_' + Date.now();
-      const totalCent = Math.round(total * 100);
-      const baseCent = Math.floor(totalCent / cabem);
-      const restoCent = totalCent - baseCent * cabem;
-      for (let i = 0; i < cabem; i++) {
-        const mes = SEMANAS_MES[idxBase + i].chave_mes;
-        const vCent = (i === cabem - 1) ? baseCent + restoCent : baseCent;
-        STATE.lancamentos.push({
-          id: 'l_' + Date.now() + '_' + i,
-          data: mes,
-          autor, categoria_id,
-          valor: vCent / 100,
-          descricao: (descBase ? descBase + ' ' : '') + `[${i+1}/${cabem}]`,
-          parcela_grupo: novoGrupoId,
-          parcela_n: i + 1,
-          parcela_total: cabem,
-        });
-      }
-      statusMsg(`Reparcelado em ${cabem}x`);
-    }
-    STATE.ui.editing_lanc_id = null;
     saveState();
+    this.fecharModal();
     render();
+    toast(`${n} parcelas apagadas`);
+  },
+
+  fecharModal() {
+    EDIT_ID = null;
+    CAT = null;
+    modal('');
+  },
+
+  abrirModalEditarLanc(id) {
+    const l = STATE.lancamentos.find(x => x.id === id);
+    if (!l) return;
+    EDIT_ID = id;
+    const parcela = !!l.parcela_grupo;
+    const meses = calendario();
+    if (!meses.some(m => m.chave_mes === l.data)) meses.unshift(mesInfo(l.data) || {chave_mes: l.data, mes_nome: l.data});
+    const temCat = STATE.budget_despesas.some(d => d.id === l.categoria_id);
+    const optsCat = (temCat ? '' : '<option value="" selected>(categoria apagada)</option>') + gruposTela().map(g =>
+      `<optgroup label="${esc(g)}">` + STATE.budget_despesas.filter(d => d.grupo === g).map(d =>
+        `<option value="${d.id}" ${d.id === l.categoria_id ? 'selected' : ''}>${esc(nomeCat(d))}</option>`).join('') + '</optgroup>').join('');
+    const quem = (valor, rotulo) => `<label><input type="radio" name="autor" value="${valor}" ${l.autor === valor ? 'checked' : ''}><span>${rotulo}</span></label>`;
+    modal(`
+      <div class="modal-overlay" onclick="if (event.target === this) app.fecharModal()">
+        <form class="modal" id="form-editar-lanc" onsubmit="app.salvarEdicaoLanc(event); return false;" autocomplete="off" novalidate>
+          <div class="modal-header">
+            <h3>Editar lançamento</h3>
+            <button type="button" onclick="app.fecharModal()" aria-label="Fechar">✕</button>
+          </div>
+          <div class="modal-body">
+            ${parcela ? `<div class="aviso">Esta é a <b>parcela ${l.parcela_n}/${l.parcela_total}</b> de uma compra parcelada. Salvar muda só esta parcela.</div>` : ''}
+            <div class="duas">
+              <div class="campo">
+                <label for="e-valor">Valor (R$)</label>
+                <input class="in" id="e-valor" name="valor" type="text" inputmode="decimal" value="${formatNum(l.valor)}" oninput="app.previewEdicao()">
+              </div>
+              <div class="campo">
+                <label for="e-mes">Mês</label>
+                <select class="in" id="e-mes" name="data" onchange="app.previewEdicao()">
+                  ${meses.map(m => `<option value="${m.chave_mes}" ${m.chave_mes === l.data ? 'selected' : ''}>${m.mes_nome}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="campo">
+              <label for="e-cat">Categoria</label>
+              <select class="in" id="e-cat" name="categoria_id">${optsCat}</select>
+            </div>
+            <div class="campo">
+              <label>Quem pagou</label>
+              <div class="seg">${quem('Manuella', 'Manu')}${quem('Felipe', 'Felipe')}</div>
+            </div>
+            <div class="campo">
+              <label for="e-desc">Descrição</label>
+              <input class="in" id="e-desc" name="descricao" type="text" value="${esc(l.descricao || '')}">
+            </div>
+            ${parcela ? `
+            <div class="campo">
+              <label for="reparcelas-n">Refazer a compra inteira em</label>
+              <div class="parc">
+                <span class="n"><input class="in" type="number" inputmode="numeric" id="reparcelas-n" min="1" max="24" value="${l.parcela_total}"> vezes</span>
+                <button type="button" class="btn btn-small ghost" onclick="app.reparcelarGrupo('${l.parcela_grupo}')">Reparcelar</button>
+              </div>
+              <div class="dica">Recria todas as parcelas com o mesmo total e o mesmo primeiro mês, usando a categoria e quem pagou daqui.</div>
+            </div>
+            <button type="button" class="link" style="color:var(--bad)" onclick="app.deleteGrupoParcelas('${l.parcela_grupo}')">Apagar todas as parcelas desta compra</button>
+            ` : `
+            <div class="parc">
+              <label class="check"><input type="checkbox" name="parcelar" onchange="app.previewEdicao()"> Transformar em parcelas</label>
+              <span class="n" id="edit-parc-n" style="display:none">em <input class="in" type="number" inputmode="numeric" name="parcelas" min="2" max="24" value="2" oninput="app.previewEdicao()"> vezes</span>
+            </div>
+            <div id="edit-parcelas-preview"></div>
+            `}
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn perigo" onclick="app.deleteLancamento('${l.id}')">Apagar</button>
+            <span class="esp"></span>
+            <button type="button" class="btn ghost" onclick="app.fecharModal()">Cancelar</button>
+            <button type="submit" class="btn">Salvar</button>
+          </div>
+        </form>
+      </div>`);
+  },
+  previewEdicao() {
+    const form = document.getElementById('form-editar-lanc');
+    if (!form || !form.querySelector) return;
+    const f = new FormData(form);
+    const parcelar = f.get('parcelar') === 'on';
+    const linhaN = document.getElementById('edit-parc-n');
+    if (linhaN) linhaN.style.display = parcelar ? '' : 'none';
+    const pre = document.getElementById('edit-parcelas-preview');
+    if (pre) pre.textContent = parcelar ? textoParcelas(parseNum(f.get('valor')), numParcelas(f.get('parcelas')), f.get('data')) : '';
   },
   salvarEdicaoLanc(e) {
-    e.preventDefault();
+    if (e.preventDefault) e.preventDefault();
+    const lanc = STATE.lancamentos.find(x => x.id === EDIT_ID);
+    if (!lanc) { this.fecharModal(); return; }
     const f = new FormData(e.target);
-    const id = STATE.ui?.editing_lanc_id;
-    if (!id) return;
-    const lanc = STATE.lancamentos.find(x => x.id === id);
-    if (!lanc) return;
-    const valor = parseFloat(f.get('valor')) || 0;
-    const dataBase = f.get('data');
-    const autor = f.get('autor');
+    const valor = parseNum(f.get('valor'));
     const categoria_id = f.get('categoria_id');
-    const descricao = f.get('descricao') || '';
-    const parcelar = f.get('parcelar') === 'on';
-    const n = parcelar ? Math.max(2, Math.min(24, parseInt(f.get('parcelas')) || 2)) : 1;
+    if (!(valor > 0)) { toast('Digite o valor', true); return; }
+    if (!STATE.budget_despesas.some(d => d.id === categoria_id)) { toast('Escolha a categoria', true); return; }
+    const data = f.get('data'), autor = f.get('autor') || lanc.autor;
+    const descricao = String(f.get('descricao') || '').trim();
+    const n = f.get('parcelar') === 'on' ? numParcelas(f.get('parcelas')) : 1;
 
     if (n === 1) {
-      // Edição simples
-      lanc.data = dataBase;
-      lanc.autor = autor;
-      lanc.categoria_id = categoria_id;
-      lanc.valor = valor;
-      lanc.descricao = descricao;
-      statusMsg('Lançamento atualizado');
+      Object.assign(lanc, {data, autor, categoria_id, valor, descricao});
     } else {
-      // Converter em parcelas: remove o original e cria N novos
-      const idxBase = SEMANAS_MES.findIndex(m => m.chave_mes === dataBase);
-      if (idxBase < 0) { alert('Mês base inválido.'); return; }
-      const cabem = Math.min(n, SEMANAS_MES.length - idxBase);
-      if (cabem < n && !confirm(`Só cabem ${cabem} de ${n} parcelas no horizonte (até dez-27). Criar mesmo assim ${cabem} parcelas?`)) return;
-      STATE.lancamentos = STATE.lancamentos.filter(x => x.id !== id);
-      const grupoId = 'pg_' + Date.now();
-      const totalCent = Math.round(valor * 100);
-      const baseCent = Math.floor(totalCent / cabem);
-      const restoCent = totalCent - baseCent * cabem;
-      for (let i = 0; i < cabem; i++) {
-        const mes = SEMANAS_MES[idxBase + i].chave_mes;
-        const vCent = (i === cabem - 1) ? baseCent + restoCent : baseCent;
-        STATE.lancamentos.push({
-          id: 'l_' + Date.now() + '_' + i,
-          data: mes,
-          autor, categoria_id,
-          valor: vCent / 100,
-          descricao: (descricao ? descricao + ' ' : '') + `[${i+1}/${n}]`,
-          parcela_grupo: grupoId,
-          parcela_n: i + 1,
-          parcela_total: n,
-        });
-      }
-      statusMsg(`Convertido em ${cabem} parcelas!`);
+      STATE.lancamentos = STATE.lancamentos.filter(x => x.id !== lanc.id);
+      criarParcelas({valor, mes: data, n, autor, categoria_id, descricao});
     }
-    STATE.ui.editing_lanc_id = null;
+    saveState();
+    this.fecharModal();
+    render();
+    toast(n === 1 ? 'Lançamento atualizado' : `Transformado em ${n} parcelas`);
+  },
+  reparcelarGrupo(grupoId) {
+    const parcelas = STATE.lancamentos.filter(l => l.parcela_grupo === grupoId);
+    if (!parcelas.length) { toast('Compra parcelada não encontrada', true); return; }
+    const campoN = document.getElementById('reparcelas-n');
+    const n = Math.max(1, Math.min(24, parseInt(campoN && campoN.value) || 1));
+    const atual = STATE.lancamentos.find(l => l.id === EDIT_ID) || parcelas[0];
+    const form = document.getElementById('form-editar-lanc');
+    const f = form && form.querySelector ? new FormData(form) : null;
+    const categoria_id = (f && f.get('categoria_id')) || atual.categoria_id;
+    const autor = (f && f.get('autor')) || atual.autor;
+    const descricao = String((f ? f.get('descricao') : atual.descricao) || '').replace(/\s*\[\d+\/\d+\]\s*$/, '').trim();
+    // Tudo conferido antes de mexer: se a pessoa desistir, nenhuma parcela some
+    if (!confirm(`Refazer esta compra em ${n}x? As ${parcelas.length} parcelas de agora são substituídas.`)) return;
+    const total = parcelas.reduce((s, p) => s + cent(p.valor), 0) / 100;
+    const mes = parcelas.map(p => p.data).sort()[0];
+    STATE.lancamentos = STATE.lancamentos.filter(l => l.parcela_grupo !== grupoId);
+    if (n === 1) STATE.lancamentos.push({id: 'l_' + novoId(), data: mes, autor, categoria_id, valor: total, descricao});
+    else criarParcelas({valor: total, mes, n, autor, categoria_id, descricao});
+    saveState();
+    this.fecharModal();
+    render();
+    toast(n === 1 ? 'Virou um lançamento só' : `Reparcelado em ${n}x`);
+  },
+
+  // ===== Orçamento =====
+  setOrcModo(modo) {
+    ui().orc_modo = modo;
+    saveState();
+    render();
+  },
+  setOrcAno(ano) {
+    ORC_ANO = ano;
+    render();
+  },
+  toggleOrcZeros() {
+    ORC_ZEROS = !ORC_ZEROS;
+    render();
+  },
+  toggleFiltroMes() {
+    const u = ui();
+    u.filtrar_mes = !u.filtrar_mes;
     saveState();
     render();
   },
 
-  addDespesa() {
-    // Legado — agora usa o modal de edição reusado.
-    this.abrirModalNovaDespesa();
-  },
-  abrirModalNovaDespesa() {
-    // Cria um rascunho com defaults e abre o mesmo modal usado pra editar
-    const novaDespesa = {
-      id: 'nova_' + Date.now(),
-      grupo: 'Variável',
-      categoria: '',
-      tipo: 'mensal',
-      valor_base: 0,
-      descricao: '',
-      ocorrencias: [],
-    };
-    STATE.budget_despesas.push(novaDespesa);
-    saveState();
-    this.renderModalDespesa(novaDespesa, true);
-    setTimeout(() => {
-      const inp = document.querySelector('.modal-body input[type="text"]');
-      if (inp) { inp.focus(); inp.select(); }
-    }, 50);
-  },
-
-  resetarTudo() {
-    if (!confirm('ATENÇÃO: apaga lançamentos e volta o orçamento ao padrão. Continuar?')) return;
-    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-    STATE = defaultState();
-    INDICE = indexar(STATE); // reset é só deste aparelho: não pode virar exclusão na nuvem
-    saveState();
-    render();
-  },
-
-  // ========= MODAL DESPESA =========
-  fecharModal() {
-    document.getElementById('modal-container').innerHTML = '';
-  },
+  // ===== Categoria =====
   abrirModalDespesa(id) {
     const d = STATE.budget_despesas.find(x => x.id === id);
     if (!d) return;
-    this.renderModalDespesa(d);
+    const oc = {};
+    (d.ocorrencias || []).forEach(o => { oc[o.chave_mes] = Number(o.valor) || 0; });
+    CAT = {id, nova: false, categoria: d.categoria || '', grupo: d.grupo, tipo: TIPOS[d.tipo] ? d.tipo : 'mensal', valor_base: Number(d.valor_base) || 0, oc, ano: mesInfo(mesAtivo()).ano};
+    this.renderModalDespesa();
   },
-  renderModalDespesa(d, isNew = false) {
-    const ocMap = new Map((d.ocorrencias || []).map(o => [o.chave_mes, o.valor]));
-    const titulo = isNew ? 'Nova categoria' : 'Editar categoria';
-    const btnFechar = isNew
-      ? `<button class="btn ghost" onclick="app.cancelarNovaDespesa('${d.id}')">Cancelar (descartar)</button>`
-      : `<button class="btn danger" onclick="app.deleteDespesaByID('${d.id}')">🗑 Apagar categoria</button>`;
-    const btnSalvar = isNew
-      ? `<button class="btn" onclick="app.confirmarNovaDespesa('${d.id}')">Criar categoria</button>`
-      : `<button class="btn" onclick="app.fecharModal(); render();">Fechar e atualizar</button>`;
-    const html = `
-      <div class="modal-overlay" onclick="if(event.target===this) app.fecharModal()">
-        <div class="modal">
+  addDespesa() {
+    this.abrirModalNovaDespesa();
+  },
+  // A categoria nova só passa a existir em "Criar": fechar a janela não deixa nada pra trás
+  abrirModalNovaDespesa() {
+    CAT = {id: 'nova_' + Date.now(), nova: true, categoria: '', grupo: 'Variável', tipo: 'mensal', valor_base: 0, oc: {}, ano: mesInfo(mesAtivo()).ano};
+    this.renderModalDespesa();
+    const nome = document.getElementById('c-nome');
+    if (nome && nome.focus) nome.focus();
+  },
+  renderModalDespesa() {
+    const c = CAT;
+    if (!c) return;
+    const anos = anosCalendario();
+    if (!anos.includes(c.ano)) c.ano = anos[0];
+    const meses = calendario().filter(m => m.ano === c.ano);
+    const grupos = gruposTela();
+    modal(`
+      <div class="modal-overlay" onclick="if (event.target === this) app.fecharModal()">
+        <form class="modal" onsubmit="app.salvarCategoria(); return false;" autocomplete="off" novalidate>
           <div class="modal-header">
-            <h3>${titulo}</h3>
-            <button onclick="app.fecharModal()">✕</button>
+            <h3>${c.nova ? 'Nova categoria' : 'Editar categoria'}</h3>
+            <button type="button" onclick="app.fecharModal()" aria-label="Fechar">✕</button>
           </div>
           <div class="modal-body">
-            <div class="form-row"><label>Categoria</label><input type="text" value="${(d.categoria || '').replace(/"/g,'&quot;')}" placeholder="${isNew ? 'Ex: Streaming, Médico, Roupas...' : ''}" onchange="app.modalEditDespesa('${d.id}','categoria',this.value)"></div>
-            <div class="form-row"><label>Grupo</label><select onchange="app.modalEditDespesa('${d.id}','grupo',this.value)">
-              <option ${d.grupo==='Fixa Felipe'?'selected':''}>Fixa Felipe</option>
-              <option ${d.grupo==='Fixa Manu'?'selected':''}>Fixa Manu</option>
-              <option ${d.grupo==='Variável'?'selected':''}>Variável</option>
-            </select></div>
-            <div class="form-row"><label>Tipo</label>
-              <div class="tipo-chips">
-                ${['mensal','semanal','data_fixa'].map(t => `
-                  <button type="button" class="chip-tipo ${d.tipo === t ? 'active' : ''}" onclick="app.modalEditDespesa('${d.id}','tipo','${t}')">
-                    ${tipoLabel(t)}
-                    <div class="chip-tooltip">${tipoExplicacao(t)}</div>
-                  </button>
-                `).join('')}
-              </div>
+            <div class="campo">
+              <label for="c-nome">Nome</label>
+              <input class="in" id="c-nome" type="text" value="${esc(c.categoria)}" placeholder="Ex.: Streaming, Médico, Roupas…" oninput="app.catCampo('categoria', this.value)">
             </div>
-            ${d.tipo !== 'data_fixa' ? `<div class="form-row"><label>Valor Base (R$)</label><input type="text" inputmode="decimal" value="${formatNum(d.valor_base ?? 0)}" onfocus="this.value = parseNum(this.value) || ''" onblur="this.value = formatNum(this.value)" onchange="app.modalEditDespesa('${d.id}','valor_base',parseNum(this.value))"></div>` : ''}
-
-            ${d.tipo === 'data_fixa' ? `
-              <h4>Valor por mês</h4>
-              <table>
-                <thead><tr><th>Mês</th><th class="num">Valor</th></tr></thead>
-                <tbody>
-                  ${SEMANAS_MES.map(m => `<tr>
-                    <td>${m.mes_nome}</td>
-                    <td><input type="text" inputmode="decimal" class="num" value="${ocMap.has(m.chave_mes) ? formatNum(ocMap.get(m.chave_mes)) : ''}" onfocus="this.value = parseNum(this.value) || ''" onblur="this.value = formatNum(this.value)" onchange="app.modalEditOcorrencia('${d.id}','${m.chave_mes}',parseNum(this.value))" placeholder="—" style="width:100%"></td>
-                  </tr>`).join('')}
-                </tbody>
-              </table>
-            ` : ''}
-
+            <div class="campo">
+              <label>Gaveta</label>
+              <div class="seg">${grupos.map(g => `<button type="button" class="${c.grupo === g ? 'active' : ''}" onclick="app.catCampo('grupo', '${g}', true)">${esc(g)}</button>`).join('')}</div>
+            </div>
+            <div class="campo">
+              <label>Como é o limite</label>
+              <div class="seg">${Object.keys(TIPOS).map(t => `<button type="button" class="${c.tipo === t ? 'active' : ''}" onclick="app.catTipo('${t}')">${TIPOS[t].nome}</button>`).join('')}</div>
+              <div class="dica">${TIPOS[c.tipo].desc} O que passar do limite sai da folga de Extras/Lazer do mês.</div>
+            </div>
+            ${c.tipo === 'data_fixa' ? `
+            <div class="campo">
+              <label>Limite de cada mês${anos.length > 1 ? '' : ' de ' + c.ano}</label>
+              ${anos.length > 1 ? `<div class="chips" style="margin-bottom:4px">${anos.map(a => `<button type="button" class="chip ${a === c.ano ? 'active' : ''}" onclick="app.catAno(${a})">${a}</button>`).join('')}</div>` : ''}
+              <div class="meses-grid">
+                ${meses.map(m => `<label class="mes-in"><span>${m.mes_nome}</span>
+                  <input class="in" type="text" inputmode="decimal" placeholder="—" value="${formatNum(c.oc[m.chave_mes])}" oninput="app.catOc('${m.chave_mes}', this.value)" onblur="this.value = formatNum(this.value)"></label>`).join('')}
+              </div>
+              <div class="rodape-campo">
+                <span id="c-total"></span>
+                <span>
+                  <button type="button" class="link" onclick="app.catRepetir()">Repetir ${meses[0].mes_nome} em todos</button>
+                  ${c.ano > anos[0] ? ` · <button type="button" class="link" onclick="app.catCopiarAno()">Copiar de ${c.ano - 1}</button>` : ''}
+                </span>
+              </div>
+            </div>` : `
+            <div class="campo">
+              <label for="c-base">${c.tipo === 'semanal' ? 'Limite por semana (R$)' : 'Limite por mês (R$)'}</label>
+              <input class="in" id="c-base" type="text" inputmode="decimal" placeholder="0" value="${formatNum(c.valor_base)}" oninput="app.catCampo('valor_base', this.value)" onblur="this.value = formatNum(this.value)">
+              <div class="rodape-campo"><span id="c-total"></span></div>
+            </div>`}
           </div>
           <div class="modal-footer">
-            ${btnFechar}
-            ${btnSalvar}
+            ${c.nova ? '' : `<button type="button" class="btn perigo" onclick="app.deleteDespesaByID('${c.id}')">Apagar</button>`}
+            <span class="esp"></span>
+            <button type="button" class="btn ghost" onclick="app.fecharModal()">Cancelar</button>
+            <button type="submit" class="btn">${c.nova ? 'Criar' : 'Salvar'}</button>
           </div>
-        </div>
-      </div>`;
-    document.getElementById('modal-container').innerHTML = html;
+        </form>
+      </div>`);
+    this.catTotal();
   },
-  cancelarNovaDespesa(id) {
-    // Remove o rascunho criado e fecha
-    STATE.budget_despesas = STATE.budget_despesas.filter(d => d.id !== id);
+  catTotal() {
+    const c = CAT, el = document.getElementById('c-total');
+    if (!c || !el) return;
+    if (c.tipo === 'data_fixa') {
+      const soma = calendario().filter(m => m.ano === c.ano).reduce((s, m) => s + cent(c.oc[m.chave_mes]), 0) / 100;
+      el.textContent = `Total de ${c.ano}: R$ ${fmtC(soma)}`;
+    } else if (c.tipo === 'semanal') {
+      const m = mesInfo(mesAtivo());
+      el.textContent = `${m.mes_nome} tem ${m.semanas} semanas: R$ ${fmtC(c.valor_base * m.semanas)}`;
+    } else {
+      el.textContent = '';
+    }
+  },
+  catCampo(campo, valor, redesenha) {
+    if (!CAT) return;
+    CAT[campo] = campo === 'valor_base' ? parseNum(valor) : valor;
+    if (redesenha) this.renderModalDespesa();
+    else this.catTotal();
+  },
+  catTipo(tipo) {
+    const c = CAT;
+    if (!c || c.tipo === tipo) return;
+    const meses = calendario().filter(m => m.ano === c.ano);
+    // Ao passar pra "varia por mês" sem nada preenchido, começa com o limite que já valia em cada mês
+    if (tipo === 'data_fixa' && !meses.some(m => cent(c.oc[m.chave_mes]) > 0) && c.valor_base > 0) {
+      meses.forEach(m => { c.oc[m.chave_mes] = c.tipo === 'semanal' ? c.valor_base * m.semanas : c.valor_base; });
+    }
+    if (c.tipo === 'data_fixa' && !c.valor_base) {
+      const v = c.oc[mesAtivo()] || 0;
+      c.valor_base = tipo === 'semanal' ? Math.round(v / mesInfo(mesAtivo()).semanas * 100) / 100 : v;
+    }
+    c.tipo = tipo;
+    this.renderModalDespesa();
+  },
+  catOc(chave_mes, valor) {
+    if (!CAT) return;
+    CAT.oc[chave_mes] = parseNum(valor);
+    this.catTotal();
+  },
+  catAno(ano) {
+    if (!CAT) return;
+    CAT.ano = ano;
+    this.renderModalDespesa();
+  },
+  catRepetir() {
+    const c = CAT;
+    if (!c) return;
+    const meses = calendario().filter(m => m.ano === c.ano);
+    meses.forEach(m => { c.oc[m.chave_mes] = c.oc[meses[0].chave_mes] || 0; });
+    this.renderModalDespesa();
+  },
+  catCopiarAno() {
+    const c = CAT;
+    if (!c) return;
+    calendario().filter(m => m.ano === c.ano).forEach(m => { c.oc[m.chave_mes] = c.oc[somaMes(m.chave_mes, -12)] || 0; });
+    this.renderModalDespesa();
+  },
+  salvarCategoria() {
+    const c = CAT;
+    if (!c) return;
+    const nome = c.categoria.trim();
+    if (!nome) {
+      toast('Dê um nome pra categoria', true);
+      const campo = document.getElementById('c-nome');
+      if (campo && campo.focus) campo.focus();
+      return;
+    }
+    let d = STATE.budget_despesas.find(x => x.id === c.id);
+    if (!d) {
+      d = {id: c.id, descricao: ''};
+      STATE.budget_despesas.push(d);
+    }
+    Object.assign(d, {
+      grupo: c.grupo, categoria: nome, tipo: c.tipo, valor_base: c.valor_base || 0,
+      ocorrencias: Object.keys(c.oc).filter(k => cent(c.oc[k]) > 0).sort().map(k => ({chave_mes: k, valor: c.oc[k]})),
+    });
     saveState();
     this.fecharModal();
     render();
-  },
-  confirmarNovaDespesa(id) {
-    const d = STATE.budget_despesas.find(x => x.id === id);
-    if (!d) { this.fecharModal(); return; }
-    if (!d.categoria || !d.categoria.trim()) {
-      alert('Digite um nome para a categoria.');
-      return;
-    }
-    saveState();
-    this.fecharModal();
-    statusMsg(`Categoria "${d.categoria}" criada em ${d.grupo}`);
-    render();
-  },
-  modalEditDespesa(id, field, value) {
-    const d = STATE.budget_despesas.find(x => x.id === id);
-    if (!d) return;
-    if (field === 'valor_base') {
-      d.valor_base = parseFloat(value) || 0;
-      saveState();
-      this.renderModalDespesa(d);
-      return;
-    } else if (field === 'tipo') {
-      d.tipo = value;
-      // Se mudou pra data_fixa e não tem ocorrencias, cria array
-      if (value === 'data_fixa' && !d.ocorrencias) d.ocorrencias = [];
-      // Rerenderiza o modal pra mostrar campos relevantes
-      saveState();
-      this.renderModalDespesa(d);
-      return;
-    } else {
-      d[field] = value;
-    }
-    saveState();
-  },
-  modalEditOcorrencia(id, chave_mes, value) {
-    const d = STATE.budget_despesas.find(x => x.id === id);
-    if (!d) return;
-    d.ocorrencias = d.ocorrencias || [];
-    const v = value === '' ? null : parseFloat(value);
-    const existing = d.ocorrencias.find(o => o.chave_mes === chave_mes);
-    if (v === null || isNaN(v) || v === 0) {
-      // Remove ocorrência
-      d.ocorrencias = d.ocorrencias.filter(o => o.chave_mes !== chave_mes);
-    } else if (existing) {
-      existing.valor = v;
-    } else {
-      d.ocorrencias.push({chave_mes, valor: v});
-    }
-    saveState();
+    toast(c.nova ? `Categoria “${nome}” criada` : 'Categoria salva');
   },
   deleteDespesaByID(id) {
-    if (!confirm('Apagar esta categoria? Todos os lançamentos vinculados ficarão órfãos.')) return;
-    STATE.budget_despesas = STATE.budget_despesas.filter(d => d.id !== id);
+    const d = STATE.budget_despesas.find(x => x.id === id);
+    if (!d) return;
+    const n = STATE.lancamentos.filter(l => l.categoria_id === id).length;
+    if (!confirm(`Apagar a categoria “${nomeCat(d)}”?` + (n ? ` Os ${n} lançamentos dela continuam guardados, como “sem categoria”.` : ''))) return;
+    STATE.budget_despesas = STATE.budget_despesas.filter(x => x.id !== id);
     saveState();
     this.fecharModal();
+    render();
+  },
+
+  // ===== Aparelho =====
+  resetarTudo() {
+    if (!confirm('Apagar os dados guardados NESTE aparelho e desligar a sincronização dele? A nuvem não é alterada.')) return;
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    STATE = defaultState();
+    INDICE = indexar(STATE); // reset é só deste aparelho: não pode virar exclusão na nuvem
+    limparForm();
+    saveState();
+    render();
+  },
+  async instalar() {
+    if (!promptInstalar) return;
+    promptInstalar.prompt();
+    promptInstalar = null;
     render();
   },
 };
@@ -2270,37 +2432,24 @@ window.app = app;
 // 7. INIT
 // ==========================================================
 
-// Tooltip global pros chips — posiciona via JS pra escapar do overflow do modal
-document.addEventListener('mouseover', (e) => {
-  const chip = e.target.closest('.chip-tipo');
-  if (!chip) return;
-  const tooltip = chip.querySelector('.chip-tooltip');
-  if (!tooltip) return;
-  tooltip.style.display = 'block';
-  tooltip.style.visibility = 'hidden';
-  requestAnimationFrame(() => {
-    const rect = chip.getBoundingClientRect();
-    const ttH = tooltip.offsetHeight;
-    const ttW = tooltip.offsetWidth;
-    let top = rect.top - ttH - 10;
-    if (top < 10) top = rect.bottom + 10;
-    let left = rect.left + rect.width/2 - ttW/2;
-    if (left < 10) left = 10;
-    if (left + ttW > window.innerWidth - 10) left = window.innerWidth - ttW - 10;
-    tooltip.style.top = top + 'px';
-    tooltip.style.left = left + 'px';
-    tooltip.style.visibility = 'visible';
+document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('form')) formSujo = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.modal-overlay')) app.fecharModal(); });
+document.addEventListener('visibilitychange', () => {
+  // Página que ficou aberta de um mês pro outro volta pro mês corrente, se ninguém escolheu outro
+  if (!document.hidden && !mesEscolhido && MES_TELA && MES_TELA !== mesInicialTela() && !usuarioEditando()) {
+    MES_TELA = null;
+    render();
+  }
+  sincronizarEmSegundoPlano();
+});
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('online', sincronizarEmSegundoPlano);
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    promptInstalar = e;
+    if (VIEW_ATUAL === 'config' && !usuarioEditando()) render();
   });
-});
-document.addEventListener('mouseout', (e) => {
-  const chip = e.target.closest('.chip-tipo');
-  if (!chip) return;
-  const tooltip = chip.querySelector('.chip-tooltip');
-  if (tooltip) tooltip.style.display = 'none';
-});
-
-document.addEventListener('input', (e) => { if (e.target.closest('form')) formSujo = true; });
-document.addEventListener('visibilitychange', sincronizarEmSegundoPlano);
+}
 setInterval(sincronizarEmSegundoPlano, SYNC_INTERVALO_MS);
 
 // Init: renderiza e sincroniza com a nuvem se configurado
