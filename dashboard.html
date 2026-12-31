@@ -449,36 +449,6 @@ footer {
   .chip-tipo .chip-tooltip { width: 260px; }
 }
 
-/* Drag handle e estados de arrastar do PL */
-tr.pl-row { cursor: default; }
-tr.pl-row .pl-handle {
-  cursor: grab;
-  color: var(--muted);
-  user-select: none;
-  text-align: center;
-  font-size: 14px;
-  width: 24px;
-  padding: 4px;
-}
-tr.pl-row:hover .pl-handle { color: var(--accent); }
-tr.pl-row.pl-dragging { opacity: 0.35; }
-tr.pl-row.pl-dragging .pl-handle { cursor: grabbing; }
-tr.pl-drop-before > td { box-shadow: inset 0 2px 0 0 var(--accent); }
-tr.pl-drop-end > td { box-shadow: inset 0 -2px 0 0 var(--accent); }
-tr.pl-empty-row.pl-drop-end > td { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
-
-/* Linha de subtotal nas tabelas do PL */
-tr.pl-subtotal-row td {
-  background: #1a2540;
-  color: var(--accent);
-  font-weight: 700;
-  border-top: 1px solid var(--border);
-  border-bottom: none;
-  padding: 8px 10px;
-  font-variant-numeric: tabular-nums;
-}
-tr.pl-subtotal-row:hover td { background: #1a2540; }
-
 /* Cabeçalho de grupo no Dashboard — mostra totais por grupo */
 tr.dash-grupo-header { background: var(--bg3); cursor: pointer; }
 tr.dash-grupo-header td {
@@ -548,11 +518,6 @@ const SEMANAS_MES = [
   {chave_mes:'2027-11', ano:2027, mes:11, mes_nome:'nov-27', dias_uteis:19, semanas:4},
   {chave_mes:'2027-12', ano:2027, mes:12, mes_nome:'dez-27', dias_uteis:22, semanas:4},
 ];
-
-// Helper: retorna todos os chave_mes entre start e end inclusive
-function mesesEntre(start, end) {
-  return SEMANAS_MES.filter(m => m.chave_mes >= start && m.chave_mes <= end).map(m => m.chave_mes);
-}
 
 function mesesAno(ano) {
   return SEMANAS_MES.filter(m => m.ano === ano).map(m => m.chave_mes);
@@ -714,7 +679,6 @@ function defaultState() {
     },
     ui: {
       grupos_fechados: [],
-      grupos_fechados_receitas: [],
       grupos_fechados_dashboard: [],
       filtrar_mes: false,
     },
@@ -1037,7 +1001,7 @@ function saveState() {
 // Trocar o STATE redesenha a tela, então espera quem está no meio de uma edição
 function usuarioEditando() {
   const a = document.activeElement;
-  return formSujo || !!app._plDrag || !!document.querySelector('.modal-overlay')
+  return formSujo || !!document.querySelector('.modal-overlay')
     || !!(a && a.id !== 'selMes' && a.matches('input, select, textarea'));
 }
 
@@ -1124,11 +1088,6 @@ function fmt(n) {
   if (n === null || n === undefined || isNaN(n)) return '—';
   return Number(n).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 0});
 }
-// Versão com 2 casas decimais — usada no PL
-function fmtMoney(n) {
-  if (n === null || n === undefined || isNaN(n)) return '—';
-  return Number(n).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-}
 // Formata pra input editável com separador de milhar (#.##0)
 // Aceita número OU string em formato BR ("1.500,50") OU formato simples ("1500.50")
 function formatNum(n) {
@@ -1137,14 +1096,6 @@ function formatNum(n) {
   if (isNaN(num)) return '';
   return Math.round(num).toLocaleString('pt-BR');
 }
-// Formata pra input editável com 2 casas (#.##0,00)
-// Aceita número OU string em formato BR ("1.500,50"). Nunca devolve vazio — fallback "0,00".
-function formatNum2(n) {
-  if (n === null || n === undefined || n === '') return '0,00';
-  const num = typeof n === 'string' ? parseNum(n) : Number(n);
-  if (isNaN(num)) return '0,00';
-  return num.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-}
 // Converte "4.500" ou "4500" ou "4.500,30" de volta pra número
 function parseNum(s) {
   if (s === null || s === undefined || s === '') return 0;
@@ -1152,12 +1103,6 @@ function parseNum(s) {
   const n = parseFloat(s);
   return isNaN(n) ? 0 : n;
 }
-function fmtSign(n) {
-  if (n === null || n === undefined || isNaN(n)) return '—';
-  const s = n >= 0 ? '+' : '';
-  return s + fmt(n);
-}
-
 function tipoLabel(tipo) {
   return {
     mensal: 'Mensal',
@@ -1173,7 +1118,7 @@ function tipoExplicacao(tipo) {
       titulo: tipoLabel('mensal'),
       desc: 'Valor igual em <strong>todos os meses</strong>. Reseta dia 1.',
       estourou: 'Excedente consome o saldo de <strong>Extras/Lazer</strong> do mês. Se Extras/Lazer zerar, vira alerta vermelho (mas não bloqueia).',
-      faltou: 'Sobra do mês <strong>vira economia</strong> — fica no caixa de quem pagou, entra no PL. Não acumula pro mês seguinte.',
+      faltou: 'Sobra do mês <strong>vira economia</strong> — fica no caixa de quem pagou. Não acumula pro mês seguinte.',
       ex: 'Ex: Condomínio R$ 850/mês, Academia R$ 85/mês.'
     },
     anual_acrual: {
@@ -1259,12 +1204,6 @@ function realizadoYTD(categoria_id, ano) {
     .reduce((s, l) => s + Number(l.valor), 0);
 }
 
-function realizadoReceitaMes(pessoa, categoria, chave_mes) {
-  return STATE.lancamentos_receitas
-    .filter(r => r.pessoa === pessoa && r.categoria === categoria && r.data.startsWith(chave_mes))
-    .reduce((s, r) => s + Number(r.valor), 0);
-}
-
 function orcadoTotalDespesasMes(chave_mes) {
   return STATE.budget_despesas.reduce((s, d) => s + orcadoMesCategoria(d, chave_mes), 0);
 }
@@ -1275,73 +1214,11 @@ function realizadoTotalDespesasMes(chave_mes) {
     .reduce((s, l) => s + Number(l.valor), 0);
 }
 
-function orcadoTotalReceitasMes(chave_mes) {
-  return STATE.budget_receitas.filter(r => r.chave_mes === chave_mes).reduce((s, r) => s + Number(r.valor_orcado), 0);
-}
-
-function realizadoTotalReceitasMes(chave_mes) {
-  return STATE.lancamentos_receitas
-    .filter(r => r.data.startsWith(chave_mes))
-    .reduce((s, r) => s + Number(r.valor), 0);
-}
-
+// Receitas, patrimônio e meses fechados não têm mais tela, mas seguem guardados e sincronizados
 function plPessoa(pl) {
   const ativos = pl.ativos.reduce((s, a) => s + Number(a.valor), 0);
   const passivos = pl.passivos.reduce((s, p) => s + Number(p.valor), 0);
   return ativos - passivos;
-}
-function plFelipe() { return plPessoa(STATE.pl_felipe); }
-function plManu() { return plPessoa(STATE.pl_manu); }
-function plCasal() { return plFelipe() + plManu(); }
-
-// Registra snapshot diário do PL (1 entrada por dia, sobrescreve se já existe)
-function registrarSnapshotPL() {
-  STATE.historico_pl = STATE.historico_pl || [];
-  const hoje = new Date().toISOString().slice(0,10);
-  const agora = new Date().toISOString();
-  const snapshot = {
-    data: hoje,
-    timestamp: agora,
-    pl_felipe: plFelipe(),
-    pl_manu: plManu(),
-    pl_casal: plCasal(),
-  };
-  const idx = STATE.historico_pl.findIndex(s => s.data === hoje);
-  if (idx >= 0) STATE.historico_pl[idx] = snapshot;
-  else STATE.historico_pl.push(snapshot);
-}
-
-// Saldo orçamentário pendente entre mes_ativo e horizonte (inclusive)
-function saldoPendenteAte(chave_fim) {
-  const ma = STATE.config.mes_ativo;
-  const meses = mesesEntre(ma, chave_fim);
-  let recPend = 0, despPend = 0;
-  meses.forEach(m => {
-    // Receitas
-    STATE.budget_receitas.filter(r => r.chave_mes === m).forEach(r => {
-      const rec = realizadoReceitaMes(r.pessoa, r.categoria, m);
-      if (m === ma) {
-        recPend += Math.max(0, r.valor_orcado - rec);
-      } else {
-        recPend += Number(r.valor_orcado);
-      }
-    });
-    // Despesas
-    STATE.budget_despesas.forEach(d => {
-      const orc = orcadoMesCategoria(d, m);
-      const rea = realizadoMesCategoria(d.id, m);
-      if (m === ma) {
-        despPend += Math.max(0, orc - rea);
-      } else {
-        despPend += orc;
-      }
-    });
-  });
-  return recPend - despPend;
-}
-
-function plProjetadoHorizonte(chave_fim) {
-  return plCasal() + saldoPendenteAte(chave_fim);
 }
 
 // Calcula quanto foi absorvido de Extras/Lazer por estouros de outras categorias
@@ -1426,9 +1303,6 @@ const VIEWS = [
   {id:'dashboard', label:'📊 Dashboard'},
   {id:'lancamentos', label:'📝 Lançamentos'},
   {id:'orcamento', label:'📋 Orçamento'},
-  {id:'patrimonio', label:'💎 Patrimônio'},
-  {id:'pl_projetado', label:'📈 Projeções'},
-  {id:'historico', label:'🕐 Histórico'},
   {id:'config', label:'⚙️ Config'},
 ];
 
@@ -1471,35 +1345,30 @@ const VIEWS_FN = {};
 VIEWS_FN.dashboard = function() {
   const ma = STATE.config.mes_ativo;
   const mesInfo = SEMANAS_MES.find(m => m.chave_mes === ma);
-  const recO = orcadoTotalReceitasMes(ma);
-  const recR = realizadoTotalReceitasMes(ma);
   const despO = orcadoTotalDespesasMes(ma);
   const despR = realizadoTotalDespesasMes(ma);
-  const resultO = recO - despO;
-  const resultR = recR - despR;
   const pctDespesa = despO > 0 ? (despR / despO * 100) : 0;
-  const pctReceita = recO > 0 ? (recR / recO * 100) : 0;
+  const sobra = Math.round(despO) - Math.round(despR);
   const outrosSaldo = saldoExtrasLazerMes(ma);
 
   return `
     <h2>Dashboard — ${mesInfo.mes_nome}</h2>
     <div class="cards">
-      <div class="card ${recO > 0 && recR >= recO ? 'good' : ''}">
-        <div class="label">Receita Realizada</div>
-        <div class="value">R$ ${fmt(recR)}</div>
-        <div class="sub">Orçada: R$ ${fmt(recO)} (${pctReceita.toFixed(0)}%)</div>
-        <div class="bar"><div class="bar-fill" style="width:${Math.min(100, pctReceita)}%"></div></div>
-      </div>
       <div class="card ${pctDespesa > 100 ? 'bad' : pctDespesa > 85 ? 'warn' : ''}">
-        <div class="label">Despesa Realizada</div>
+        <div class="label">Gasto no mês</div>
         <div class="value">R$ ${fmt(despR)}</div>
-        <div class="sub">Orçada: R$ ${fmt(despO)} (${pctDespesa.toFixed(0)}%)</div>
+        <div class="sub">${pctDespesa.toFixed(0)}% do limite</div>
         <div class="bar"><div class="bar-fill ${pctDespesa > 100 ? 'bad' : pctDespesa > 85 ? 'warn' : ''}" style="width:${Math.min(100, pctDespesa)}%"></div></div>
       </div>
-      <div class="card ${resultR >= 0 ? 'good' : 'bad'}">
-        <div class="label">Resultado Realizado</div>
-        <div class="value">R$ ${fmt(resultR)}</div>
-        <div class="sub">Orçado: R$ ${fmt(resultO)}</div>
+      <div class="card">
+        <div class="label">Limite do mês</div>
+        <div class="value">R$ ${fmt(despO)}</div>
+        <div class="sub">Soma do orçado nas categorias</div>
+      </div>
+      <div class="card ${sobra >= 0 ? 'good' : 'bad'}">
+        <div class="label">${sobra >= 0 ? 'Ainda pode gastar' : 'Passou do limite'}</div>
+        <div class="value">R$ ${fmt(Math.abs(sobra))}</div>
+        <div class="sub">Limite menos o que já foi gasto</div>
       </div>
       <div class="card">
         <div class="label">Saldo Extras/Lazer</div>
@@ -1572,16 +1441,14 @@ VIEWS_FN.dashboard = function() {
 
 // ----- LANÇAMENTOS (wrapper com sub-tabs) -----
 VIEWS_FN.lancamentos = function() {
-  const subtab = STATE.ui?.subtab_lancamentos || 'lancar_despesa';
+  const subtab = STATE.ui?.subtab_lancamentos === 'historico' ? 'historico' : 'lancar_despesa';
   let inner;
-  if (subtab === 'lancar_receita') inner = VIEWS_FN.lancar_receita();
-  else if (subtab === 'historico') inner = VIEWS_FN.lancamentos_historico();
+  if (subtab === 'historico') inner = VIEWS_FN.lancamentos_historico();
   else inner = VIEWS_FN.lancar_despesa();
   return `
     <div class="subtabs">
       <button class="subtab ${subtab === 'lancar_despesa' ? 'active' : ''}" onclick="app.setSubtabLancamentos('lancar_despesa')">➕ Lançar Despesa</button>
-      <button class="subtab ${subtab === 'lancar_receita' ? 'active' : ''}" onclick="app.setSubtabLancamentos('lancar_receita')">💰 Lançar Receita</button>
-      <button class="subtab ${subtab === 'historico' ? 'active' : ''}" onclick="app.setSubtabLancamentos('historico')">📜 Histórico</button>
+      <button class="subtab ${subtab === 'historico' ? 'active' : ''}" onclick="app.setSubtabLancamentos('historico')">📜 Ver lançamentos</button>
     </div>
     ${inner}
   `;
@@ -1660,78 +1527,8 @@ VIEWS_FN.lancar_despesa = function() {
   `;
 };
 
-// ----- LANÇAR RECEITA -----
-VIEWS_FN.lancar_receita = function() {
-  const ma = STATE.config.mes_ativo;
-  const categoriasUnicas = [...new Set(STATE.budget_receitas.map(r => r.categoria))];
-
-  return `
-    <h2>Lançar Receita</h2>
-    <div class="section">
-      <form onsubmit="app.salvarLancamentoReceita(event); return false;">
-        <div class="form-row">
-          <label>Pessoa</label>
-          <select name="pessoa" onchange="app.atualizarValorReceita(this.form)" required>
-            <option value="Felipe">Felipe</option>
-            <option value="Manuella">Manuella</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <label>Categoria</label>
-          <select name="categoria" onchange="app.atualizarValorReceita(this.form)" required>
-            <option value="">— escolha —</option>
-            ${categoriasUnicas.map(c => `<option value="${c}">${c}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-row">
-          <label>Mês</label>
-          <input type="month" name="data" value="${ma}" onchange="app.atualizarValorReceita(this.form)" required>
-        </div>
-        <div class="form-row">
-          <label>Valor (R$)</label>
-          <input type="number" name="valor" step="0.01" min="0" required>
-        </div>
-        <div class="form-row">
-          <label>Descrição</label>
-          <input type="text" name="descricao" placeholder="(opcional)">
-        </div>
-        <div class="form-row">
-          <label></label>
-          <div><button type="submit" class="btn">Salvar receita</button></div>
-        </div>
-      </form>
-    </div>
-
-    <div class="section">
-      <h3>Receitas orçadas do mês ativo (${SEMANAS_MES.find(m=>m.chave_mes===ma).mes_nome})</h3>
-      <table>
-        <thead><tr><th>Pessoa</th><th>Categoria</th><th class="num">Orçado</th><th class="num">Realizado</th></tr></thead>
-        <tbody>
-          ${STATE.budget_receitas.filter(r => r.chave_mes === ma).map(r => {
-            const real = realizadoReceitaMes(r.pessoa, r.categoria, ma);
-            return `<tr><td>${r.pessoa}</td><td>${r.categoria}</td><td class="num">${fmt(r.valor_orcado)}</td><td class="num ${real >= r.valor_orcado ? 'num-good':''}">${fmt(real)}</td></tr>`;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
-};
-
-// ----- ORÇAMENTO (wrapper com sub-tabs Despesas / Receitas) -----
+// ----- ORÇAMENTO (matriz horizontal) -----
 VIEWS_FN.orcamento = function() {
-  const subtab = STATE.ui?.subtab_orcamento || 'despesas';
-  const inner = subtab === 'receitas' ? VIEWS_FN.orcamento_receitas() : VIEWS_FN.orcamento_despesas();
-  return `
-    <div class="subtabs">
-      <button class="subtab ${subtab === 'despesas' ? 'active' : ''}" onclick="app.setSubtabOrcamento('despesas')">📉 Despesas</button>
-      <button class="subtab ${subtab === 'receitas' ? 'active' : ''}" onclick="app.setSubtabOrcamento('receitas')">📈 Receitas</button>
-    </div>
-    ${inner}
-  `;
-};
-
-// ----- ORÇAMENTO DESPESAS (matriz horizontal) -----
-VIEWS_FN.orcamento_despesas = function() {
   const grupos = ['Fixa Felipe', 'Fixa Manu', 'Variável'];
   const MESES = getMesesVisiveis();
   const nMeses = MESES.length;
@@ -1815,116 +1612,12 @@ VIEWS_FN.orcamento_despesas = function() {
   return html;
 };
 
-// ----- ORÇAMENTO RECEITAS (matriz horizontal) -----
-VIEWS_FN.orcamento_receitas = function() {
-  const MESES = getMesesVisiveis();
-  const nMeses = MESES.length;
-  const nCols = 1 + nMeses + 3;
-  const filtrando = !!STATE.ui?.filtrar_mes;
-  const mesAtivoNome = SEMANAS_MES.find(m => m.chave_mes === STATE.config.mes_ativo)?.mes_nome || '';
-  const linhasMap = new Map();
-  STATE.budget_receitas.forEach(r => {
-    const key = r.pessoa + '||' + r.categoria;
-    if (!linhasMap.has(key)) linhasMap.set(key, {pessoa: r.pessoa, categoria: r.categoria});
-  });
-  const linhas = Array.from(linhasMap.values());
-  const ORDEM_RECEITAS = ['Salário', 'VA', 'VR', '13º e 14º', 'Auxílio Natal'];
-  linhas.sort((a,b) => {
-    if (a.pessoa !== b.pessoa) return a.pessoa === 'Felipe' ? -1 : 1;
-    const ai = ORDEM_RECEITAS.indexOf(a.categoria);
-    const bi = ORDEM_RECEITAS.indexOf(b.categoria);
-    const ao = ai === -1 ? 999 : ai;
-    const bo = bi === -1 ? 999 : bi;
-    if (ao !== bo) return ao - bo;
-    return a.categoria.localeCompare(b.categoria);
-  });
-
-  let html = `
-    <h2>Orçamento de Receitas</h2>
-    <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap;justify-content:flex-end">
-      <button class="btn btn-small ${filtrando ? '' : 'ghost'}" onclick="app.toggleFiltroMes()">
-        ${filtrando ? `📅 Mostrando de ${mesAtivoNome} em diante` : '📅 Mostrar a partir do mês ativo'}
-      </button>
-    </div>
-    <div class="matrix-wrap">
-      <table class="matrix">
-        <thead>
-          <tr>
-            <th class="sticky-col">Pessoa · Categoria</th>
-            ${MESES.map(m => `<th class="num">${m.mes_nome}</th>`).join('')}
-            <th class="num tcol tcol-1">Total 2026</th>
-            <th class="num tcol tcol-2">Total 2027</th>
-            <th class="num tcol tcol-3">Total 26-27</th>
-          </tr>
-        </thead>
-        <tbody>`;
-
-  const fechadosRec = STATE.ui?.grupos_fechados_receitas || [];
-  ['Felipe','Manuella'].forEach(pessoa => {
-    const suas = linhas.filter(l => l.pessoa === pessoa);
-    if (suas.length === 0) return;
-    const fechado = fechadosRec.includes(pessoa);
-    html += `<tr class="group-header" onclick="app.toggleGrupoReceita('${pessoa}')" style="cursor:pointer">
-      <td colspan="${nCols}"><span style="display:inline-block;width:16px">${fechado ? '▶' : '▼'}</span> ${pessoa}</td>
-    </tr>`;
-
-    const subMes = new Array(nMeses).fill(0);
-    suas.forEach(l => {
-      const vals = MESES.map(m => {
-        const r = STATE.budget_receitas.find(x => x.pessoa === l.pessoa && x.categoria === l.categoria && x.chave_mes === m.chave_mes);
-        return r ? r.valor_orcado : 0;
-      });
-      vals.forEach((v, i) => subMes[i] += v);
-      if (fechado) return;
-      const t26 = vals.reduce((s,v,i) => s + (MESES[i].ano === 2026 ? v : 0), 0);
-      const t27 = vals.reduce((s,v,i) => s + (MESES[i].ano === 2027 ? v : 0), 0);
-      const tot = t26 + t27;
-      html += `<tr>
-        <td class="sticky-col"><a class="cat-link" onclick="app.abrirModalReceita('${encodeURIComponent(l.pessoa)}','${encodeURIComponent(l.categoria)}')">${l.categoria}</a></td>
-        ${MESES.map((m, i) => `<td class="num"><input type="text" inputmode="decimal" class="cell-edit" value="${vals[i] > 0 ? formatNum(vals[i]) : ''}" onfocus="this.value = parseNum(this.value) || ''" onblur="this.value = formatNum(this.value)" onchange="app.editReceitaCel('${encodeURIComponent(l.pessoa)}','${encodeURIComponent(l.categoria)}','${m.chave_mes}',parseNum(this.value))" placeholder="—"></td>`).join('')}
-        <td class="num tcol tcol-1">${fmt(t26)}</td>
-        <td class="num tcol tcol-2">${fmt(t27)}</td>
-        <td class="num tcol tcol-3">${fmt(tot)}</td>
-      </tr>`;
-    });
-
-    const sub26 = subMes.reduce((s,v,i) => s + (MESES[i].ano === 2026 ? v : 0), 0);
-    const sub27 = subMes.reduce((s,v,i) => s + (MESES[i].ano === 2027 ? v : 0), 0);
-    const subTot = sub26 + sub27;
-    html += `<tr class="subtotal-row">
-      <td class="sticky-col">Subtotal ${pessoa}</td>
-      ${subMes.map(v => `<td class="num">${fmt(v)}</td>`).join('')}
-      <td class="num tcol tcol-1">${fmt(sub26)}</td>
-      <td class="num tcol tcol-2">${fmt(sub27)}</td>
-      <td class="num tcol tcol-3">${fmt(subTot)}</td>
-    </tr>`;
-  });
-
-  const totalMes = MESES.map(m => orcadoTotalReceitasMes(m.chave_mes));
-  const totalMes2026 = MESES.reduce((s,m,i) => s + (m.ano === 2026 ? totalMes[i] : 0), 0);
-  const totalMes2027 = MESES.reduce((s,m,i) => s + (m.ano === 2027 ? totalMes[i] : 0), 0);
-  const totalGeral = totalMes2026 + totalMes2027;
-  html += `<tr class="total-row">
-    <td class="sticky-col"><strong>TOTAL</strong></td>
-    ${totalMes.map(v => `<td class="num">${fmt(v)}</td>`).join('')}
-    <td class="num tcol tcol-1">${fmt(totalMes2026)}</td>
-    <td class="num tcol tcol-2">${fmt(totalMes2027)}</td>
-    <td class="num tcol tcol-3">${fmt(totalGeral)}</td>
-  </tr>`;
-
-  html += `</tbody></table></div>
-    <div style="margin-top:12px"><button class="btn" onclick="app.abrirModalReceitaNova()">+ Nova linha de receita</button></div>`;
-  return html;
-};
-
 // ----- HISTÓRICO DE LANÇAMENTOS -----
 VIEWS_FN.lancamentos_historico = function() {
   STATE.ui = STATE.ui || {};
   const fMesD = STATE.ui.hist_filtro_mes_d || '';
   const fGrupoD = STATE.ui.hist_filtro_grupo_d || '';
   const fCatD = STATE.ui.hist_filtro_cat_d || '';
-  const fMesR = STATE.ui.hist_filtro_mes_r || '';
-  const fCatR = STATE.ui.hist_filtro_cat_r || '';
 
   const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
@@ -1937,12 +1630,6 @@ VIEWS_FN.lancamentos_historico = function() {
   }
   if (fCatD) lancD = lancD.filter(l => l.categoria_id === fCatD);
   lancD.sort((a,b) => b.data.localeCompare(a.data));
-
-  // Filtra receitas
-  let lancR = [...STATE.lancamentos_receitas];
-  if (fMesR) lancR = lancR.filter(l => l.data === fMesR);
-  if (fCatR) lancR = lancR.filter(l => l.categoria === fCatR);
-  lancR.sort((a,b) => b.data.localeCompare(a.data));
 
   // Options de mês (todos os meses do horizonte)
   const mesOpts = (sel) => `<option value="">Todos os meses</option>` +
@@ -1970,18 +1657,8 @@ VIEWS_FN.lancamentos_historico = function() {
     `</optgroup>`
   ).join('');
 
-  // Categorias de receita únicas (do orçamento + dos lançamentos)
-  const catsRSet = new Set([
-    ...STATE.budget_receitas.map(r => r.categoria),
-    ...STATE.lancamentos_receitas.map(l => l.categoria),
-  ]);
-  const catsR = [...catsRSet].sort();
-  const catRFiltroOpts = `<option value="">Todas as categorias</option>` +
-    catsR.map(c => `<option value="${esc(c)}" ${c === fCatR ? 'selected' : ''}>${esc(c)}</option>`).join('');
-
   // Totais filtrados
   const totalD = lancD.reduce((s,l) => s + Number(l.valor), 0);
-  const totalR = lancR.reduce((s,l) => s + Number(l.valor), 0);
 
   const linhaDesp = (l) => {
     const cat = STATE.budget_despesas.find(d => d.id === l.categoria_id);
@@ -1999,22 +1676,6 @@ VIEWS_FN.lancamentos_historico = function() {
     </tr>`;
   };
 
-  const linhaRec = (l) => `<tr>
-    <td><select onchange="app.editLancRec('${l.id}','data',this.value)">
-      ${SEMANAS_MES.map(m => `<option value="${m.chave_mes}" ${m.chave_mes === l.data ? 'selected' : ''}>${m.mes_nome}</option>`).join('')}
-    </select></td>
-    <td><select onchange="app.editLancRec('${l.id}','pessoa',this.value)">
-      <option value="Felipe" ${l.pessoa === 'Felipe' ? 'selected' : ''}>Felipe</option>
-      <option value="Manuella" ${l.pessoa === 'Manuella' ? 'selected' : ''}>Manuella</option>
-    </select></td>
-    <td><select onchange="app.editLancRec('${l.id}','categoria',this.value)">
-      ${catsR.map(c => `<option value="${esc(c)}" ${c === l.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-    </select></td>
-    <td class="num"><input type="number" step="0.01" value="${l.valor}" onchange="app.editLancRec('${l.id}','valor',this.value)"></td>
-    <td><input type="text" value="${esc(l.descricao)}" onchange="app.editLancRec('${l.id}','descricao',this.value)"></td>
-    <td><button class="btn btn-small danger" onclick="app.deleteLancamentoReceita('${l.id}')">🗑</button></td>
-  </tr>`;
-
   return `
     <h2>Lançamentos</h2>
 
@@ -2024,7 +1685,7 @@ VIEWS_FN.lancamentos_historico = function() {
         <select onchange="app.setHistFiltro('mes_d', this.value)" style="min-width:140px;">${mesOpts(fMesD)}</select>
         <select onchange="app.setHistFiltro('grupo_d', this.value)" style="min-width:140px;">${grupoFiltroOpts}</select>
         <select onchange="app.setHistFiltro('cat_d', this.value)" style="min-width:200px;">${catDFiltroOpts}</select>
-        ${(fMesD || fGrupoD || fCatD) ? `<button class="btn btn-small ghost" onclick="app.limparHistFiltro('d')">Limpar</button>` : ''}
+        ${(fMesD || fGrupoD || fCatD) ? `<button class="btn btn-small ghost" onclick="app.limparHistFiltro()">Limpar</button>` : ''}
       </div>
       ${lancD.length === 0 ? '<div class="muted">Nenhum lançamento.</div>' : `
       <table>
@@ -2069,25 +1730,6 @@ VIEWS_FN.lancamentos_historico = function() {
           </tr></tfoot>
         </table>`}`;
       })() : ''}
-    </div>
-
-    <div class="section">
-      <h3>Receitas <span class="muted" style="font-weight:400; font-size:13px;">— ${lancR.length} ${lancR.length === 1 ? 'lançamento' : 'lançamentos'} • R$ ${fmt(totalR)}</span></h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
-        <select onchange="app.setHistFiltro('mes_r', this.value)" style="min-width:140px;">${mesOpts(fMesR)}</select>
-        <select onchange="app.setHistFiltro('cat_r', this.value)" style="min-width:200px;">${catRFiltroOpts}</select>
-        ${(fMesR || fCatR) ? `<button class="btn btn-small ghost" onclick="app.limparHistFiltro('r')">Limpar</button>` : ''}
-      </div>
-      ${lancR.length === 0 ? '<div class="muted">Nenhuma receita.</div>' : `
-      <table>
-        <thead><tr><th>Data</th><th>Pessoa</th><th>Categoria</th><th class="num">Valor</th><th>Descrição</th><th></th></tr></thead>
-        <tbody>${lancR.map(linhaRec).join('')}</tbody>
-        <tfoot><tr class="hist-total-row">
-          <td colspan="3">Total ${fMesR || fCatR ? '(filtrado)' : ''}</td>
-          <td class="num">R$ ${fmt(totalR)}</td>
-          <td colspan="2"></td>
-        </tr></tfoot>
-      </table>`}
     </div>
 
     ${STATE.ui?.editing_lanc_id ? (function(){
@@ -2178,328 +1820,6 @@ VIEWS_FN.lancamentos_historico = function() {
   `;
 };
 
-// ----- PATRIMÔNIO (wrapper com sub-tabs PL Felipe / Manu / Casal / Histórico) -----
-VIEWS_FN.patrimonio = function() {
-  const subtab = STATE.ui?.subtab_patrimonio || 'pl_felipe';
-  let inner;
-  if (subtab === 'pl_manu') inner = VIEWS_FN.pl_manu();
-  else if (subtab === 'pl_casal') inner = VIEWS_FN.pl_casal();
-  else if (subtab === 'pl_historico') inner = VIEWS_FN.pl_historico();
-  else inner = VIEWS_FN.pl_felipe();
-  return `
-    <div class="subtabs">
-      <button class="subtab ${subtab === 'pl_felipe' ? 'active' : ''}" onclick="app.setSubtabPatrimonio('pl_felipe')">👤 PL Felipe</button>
-      <button class="subtab ${subtab === 'pl_manu' ? 'active' : ''}" onclick="app.setSubtabPatrimonio('pl_manu')">👤 PL Manu</button>
-      <button class="subtab ${subtab === 'pl_casal' ? 'active' : ''}" onclick="app.setSubtabPatrimonio('pl_casal')">👫 PL Casal</button>
-      <button class="subtab ${subtab === 'pl_historico' ? 'active' : ''}" onclick="app.setSubtabPatrimonio('pl_historico')">📊 Histórico PL</button>
-    </div>
-    ${inner}
-  `;
-};
-
-// ----- HISTÓRICO PL -----
-VIEWS_FN.pl_historico = function() {
-  const hist = [...(STATE.historico_pl || [])].sort((a,b) => b.data.localeCompare(a.data));
-  return `
-    <h2>Histórico do PL</h2>
-    <p class="muted" style="margin-bottom:12px">Snapshot salvo automaticamente sempre que você edita o PL (1 entrada por dia, sobrescreve a do dia).</p>
-    <div class="section">
-      ${hist.length === 0 ? '<div class="muted">Ainda não há histórico. Edite o PL em PL Felipe ou PL Manu pra começar a registrar.</div>' : `
-      <table>
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th class="num">PL Felipe</th>
-            <th class="num">PL Manu</th>
-            <th class="num">PL Casal</th>
-            <th class="num">Δ Casal</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${hist.map((s, i, arr) => {
-            const prox = arr[i+1]; // anterior cronológico (lista está desc)
-            const delta = prox ? s.pl_casal - prox.pl_casal : 0;
-            return `<tr>
-              <td>${s.data}</td>
-              <td class="num">${fmt(s.pl_felipe)}</td>
-              <td class="num">${fmt(s.pl_manu)}</td>
-              <td class="num ${s.pl_casal>=0?'num-good':'num-bad'}"><strong>${fmt(s.pl_casal)}</strong></td>
-              <td class="num ${delta>=0?'num-good':'num-bad'}">${prox ? fmtSign(delta) : '—'}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>`}
-      ${hist.length > 0 ? `<div style="margin-top:12px"><button class="btn ghost btn-small" onclick="app.limparHistoricoPL()">🗑 Limpar histórico</button></div>` : ''}
-    </div>
-  `;
-};
-
-// ----- PL FELIPE / MANU -----
-function viewPL(pessoa) {
-  const key = pessoa === 'Felipe' ? 'pl_felipe' : 'pl_manu';
-  const pl = STATE[key];
-
-  // Soma por prazo
-  const sumByPrazo = (arr, prazo) => arr.filter(x => (x.prazo || 'curto') === prazo).reduce((s,x) => s + Number(x.valor || 0), 0);
-  const ativosCurto = sumByPrazo(pl.ativos, 'curto');
-  const ativosLongo = sumByPrazo(pl.ativos, 'longo');
-  const passivosCurto = sumByPrazo(pl.passivos, 'curto');
-  const passivosLongo = sumByPrazo(pl.passivos, 'longo');
-  const totAtivos = ativosCurto + ativosLongo;
-  const totPassivos = passivosCurto + passivosLongo;
-  const total = totAtivos - totPassivos;
-
-  // Render de uma linha — usa o índice absoluto no array original
-  const linha = (item, idx, grupo) => `<tr class="pl-row"
-    draggable="true"
-    data-pessoa="${pessoa}" data-grupo="${grupo}" data-idx="${idx}" data-prazo="${item.prazo || 'curto'}"
-    ondragstart="app.plDragStart(event)"
-    ondragover="app.plDragOver(event)"
-    ondragleave="app.plDragLeave(event)"
-    ondrop="app.plDrop(event)"
-    ondragend="app.plDragEnd(event)">
-    <td class="pl-handle" title="Arrastar para reordenar / mover entre Curto e Longo Prazo">☰</td>
-    <td><input type="text" data-pessoa="${pessoa}" data-grupo="${grupo}" data-idx="${idx}" data-field="item" value="${(item.item || '').replace(/"/g,'&quot;')}" onchange="app.editPL(event)"></td>
-    <td><input type="text" inputmode="decimal" class="num" data-pessoa="${pessoa}" data-grupo="${grupo}" data-idx="${idx}" data-field="valor" data-prazo="${item.prazo || 'curto'}" value="${formatNum2(item.valor)}" onfocus="this.value = parseNum(this.value) || ''" oninput="app.recalcPL('${pessoa}')" onblur="this.value = formatNum2(this.value); app.recalcPL('${pessoa}')" onchange="app.editPL(event)"></td>
-    <td style="white-space:nowrap;">
-      <button class="btn btn-small danger" onclick="app.deletePLLinha('${pessoa}','${grupo}',${idx})">🗑</button>
-    </td>
-  </tr>`;
-
-  // Helper pra renderizar a sub-tabela de um prazo
-  const subtabela = (arr, grupo, prazo, subId) => {
-    const idxComPrazo = arr.map((x, i) => ({x, i})).filter(({x}) => (x.prazo || 'curto') === prazo);
-    const subtotal = idxComPrazo.reduce((s, {x}) => s + Number(x.valor || 0), 0);
-    return `
-      <table>
-        <thead><tr><th style="width:1%;"></th><th>Item</th><th class="num">Valor</th><th style="width:1%;"></th></tr></thead>
-        <tbody>
-          ${idxComPrazo.length === 0 ? `<tr class="pl-empty-row" data-pessoa="${pessoa}" data-grupo="${grupo}" data-prazo="${prazo}" ondragover="app.plDragOver(event)" ondragleave="app.plDragLeave(event)" ondrop="app.plDrop(event)"><td colspan="4" class="muted" style="text-align:center; padding:12px;">— sem itens — (arraste aqui para mover)</td></tr>` : idxComPrazo.map(({x, i}) => linha(x, i, grupo)).join('')}
-        </tbody>
-        <tfoot><tr class="pl-subtotal-row" data-pessoa="${pessoa}" data-grupo="${grupo}" data-prazo="${prazo}" data-end="1"
-          ondragover="app.plDragOver(event)" ondragleave="app.plDragLeave(event)" ondrop="app.plDrop(event)">
-          <td></td>
-          <td>Subtotal ${prazo === 'longo' ? 'Longo Prazo' : 'Curto Prazo'}</td>
-          <td class="num"><span id="${subId}">R$ ${fmtMoney(subtotal)}</span></td>
-          <td></td>
-        </tr></tfoot>
-      </table>
-      <button class="btn btn-small" style="margin-top:8px" onclick="app.addPLLinha('${pessoa}','${grupo}','${prazo}')">+ Adicionar (${prazo === 'longo' ? 'longo' : 'curto'} prazo)</button>
-    `;
-  };
-
-  return `
-    <h2>PL — ${pessoa}</h2>
-    <div class="cards">
-      <div class="card good"><div class="label">Total Ativos</div><div class="value">R$ <span id="pl-${pessoa}-tot-ativos">${fmtMoney(totAtivos)}</span></div></div>
-      <div class="card bad"><div class="label">Total Passivos</div><div class="value">R$ <span id="pl-${pessoa}-tot-passivos">${fmtMoney(totPassivos)}</span></div></div>
-      <div class="card ${total>=0?'good':'bad'}"><div class="label">PL Total</div><div class="value">R$ <span id="pl-${pessoa}-tot-pl">${fmtMoney(total)}</span></div></div>
-    </div>
-
-    <div class="section">
-      <h3>Ativos — Curto Prazo</h3>
-      ${subtabela(pl.ativos, 'ativos', 'curto', `pl-${pessoa}-ac-sub`)}
-      <h3 style="margin-top:24px;">Ativos — Longo Prazo</h3>
-      ${subtabela(pl.ativos, 'ativos', 'longo', `pl-${pessoa}-al-sub`)}
-    </div>
-
-    <div class="section">
-      <h3>Passivos — Curto Prazo</h3>
-      ${subtabela(pl.passivos, 'passivos', 'curto', `pl-${pessoa}-pc-sub`)}
-      <h3 style="margin-top:24px;">Passivos — Longo Prazo</h3>
-      ${subtabela(pl.passivos, 'passivos', 'longo', `pl-${pessoa}-pl-sub`)}
-    </div>
-  `;
-}
-VIEWS_FN.pl_felipe = function() { return viewPL('Felipe'); };
-VIEWS_FN.pl_manu = function() { return viewPL('Manuella'); };
-
-// ----- PL CASAL -----
-VIEWS_FN.pl_casal = function() {
-  const plF = plFelipe();
-  const plM = plManu();
-  const tot = plF + plM;
-  const totAtF = STATE.pl_felipe.ativos.reduce((s,a) => s + Number(a.valor), 0);
-  const totAtM = STATE.pl_manu.ativos.reduce((s,a) => s + Number(a.valor), 0);
-  const totPaF = STATE.pl_felipe.passivos.reduce((s,p) => s + Number(p.valor), 0);
-  const totPaM = STATE.pl_manu.passivos.reduce((s,p) => s + Number(p.valor), 0);
-  return `
-    <h2>PL do Casal (consolidado)</h2>
-    <div class="cards">
-      <div class="card"><div class="label">PL Felipe</div><div class="value">R$ ${fmtMoney(plF)}</div></div>
-      <div class="card"><div class="label">PL Manuella</div><div class="value">R$ ${fmtMoney(plM)}</div></div>
-      <div class="card ${tot>=0?'good':'bad'}"><div class="label">PL Casal</div><div class="value">R$ ${fmtMoney(tot)}</div></div>
-    </div>
-    <div class="section">
-      <h3>Composição</h3>
-      <table>
-        <thead><tr><th></th><th class="num">Felipe</th><th class="num">Manuella</th><th class="num">Casal</th></tr></thead>
-        <tbody>
-          <tr><td>Total Ativos</td><td class="num">${fmtMoney(totAtF)}</td><td class="num">${fmtMoney(totAtM)}</td><td class="num">${fmtMoney(totAtF+totAtM)}</td></tr>
-          <tr><td>Total Passivos</td><td class="num">${fmtMoney(totPaF)}</td><td class="num">${fmtMoney(totPaM)}</td><td class="num">${fmtMoney(totPaF+totPaM)}</td></tr>
-          <tr><td><strong>PL</strong></td><td class="num"><strong>${fmtMoney(plF)}</strong></td><td class="num"><strong>${fmtMoney(plM)}</strong></td><td class="num"><strong>${fmtMoney(tot)}</strong></td></tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-};
-
-// ----- PROJEÇÕES (fluxo de caixa mês a mês) -----
-// Helper: receitas e despesas pendentes de um mês
-function pendenteMes(chave_mes) {
-  const ma = STATE.config.mes_ativo;
-  let rec = 0, desp = 0;
-  STATE.budget_receitas.filter(r => r.chave_mes === chave_mes).forEach(r => {
-    const real = realizadoReceitaMes(r.pessoa, r.categoria, chave_mes);
-    rec += chave_mes === ma ? Math.max(0, r.valor_orcado - real) : Number(r.valor_orcado);
-  });
-  STATE.budget_despesas.forEach(d => {
-    const orc = orcadoMesCategoria(d, chave_mes);
-    const rea = realizadoMesCategoria(d.id, chave_mes);
-    desp += chave_mes === ma ? Math.max(0, orc - rea) : orc;
-  });
-  return {rec, desp};
-}
-
-VIEWS_FN.pl_projetado = function() {
-  const ma = STATE.config.mes_ativo;
-  const plAtual = plCasal();
-  const meses = SEMANAS_MES.filter(m => m.chave_mes >= ma);
-  const ultimoMes = meses[meses.length - 1]?.chave_mes || ma;
-
-  STATE.ui = STATE.ui || {};
-  let projDe = STATE.ui.proj_filtro_de || ma;
-  let projAte = STATE.ui.proj_filtro_ate || ultimoMes;
-  // Clamp se mês ativo mudou e os limites ficaram fora de faixa
-  if (projDe < ma) projDe = ma;
-  if (projAte > ultimoMes) projAte = ultimoMes;
-  if (projAte < projDe) projAte = projDe;
-
-  // Acumulado do período selecionado — usa orçado integral, independente do realizado
-  const mesesPeriodo = SEMANAS_MES.filter(m => m.chave_mes >= projDe && m.chave_mes <= projAte);
-  let recAcum = 0, despAcum = 0;
-  mesesPeriodo.forEach(m => {
-    recAcum += orcadoTotalReceitasMes(m.chave_mes);
-    despAcum += orcadoTotalDespesasMes(m.chave_mes);
-  });
-  const lucroAcum = recAcum - despAcum;
-
-  // Calcula BoP / Receitas / Despesas / EoP encadeado mês a mês
-  let bop = plAtual;
-  const colunas = meses.map(m => {
-    const {rec, desp} = pendenteMes(m.chave_mes);
-    const eop = bop + rec - desp;
-    const row = {chave_mes: m.chave_mes, mes_nome: m.mes_nome, bop, rec, desp, eop};
-    bop = eop;
-    return row;
-  });
-
-  const mesOpts = (sel, minMes) => SEMANAS_MES
-    .filter(m => m.chave_mes >= (minMes || ma))
-    .map(m => `<option value="${m.chave_mes}" ${m.chave_mes === sel ? 'selected' : ''}>${m.mes_nome}</option>`)
-    .join('');
-
-  return `
-    <h2>Projeções</h2>
-    <div class="card" style="margin-bottom:16px">
-      <div class="label">PL Casal hoje (BoP inicial)</div>
-      <div class="value ${plAtual>=0?'num-good':'num-bad'}">R$ ${fmt(plAtual)}</div>
-    </div>
-
-    <div class="section">
-      <h3>Lucro acumulado entre meses</h3>
-      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-        <label class="muted" style="font-size:13px;">De</label>
-        <select onchange="app.setProjFiltro('de', this.value)" style="background:var(--bg3); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:6px;">${mesOpts(projDe, ma)}</select>
-        <label class="muted" style="font-size:13px;">Até</label>
-        <select onchange="app.setProjFiltro('ate', this.value)" style="background:var(--bg3); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:6px;">${mesOpts(projAte, projDe)}</select>
-        <span class="muted" style="font-size:12px;">${mesesPeriodo.length} ${mesesPeriodo.length === 1 ? 'mês' : 'meses'}</span>
-      </div>
-      <div class="cards" style="margin:0;">
-        <div class="card good"><div class="label">Receitas no período</div><div class="value">R$ ${fmt(recAcum)}</div></div>
-        <div class="card bad"><div class="label">Despesas no período</div><div class="value">R$ ${fmt(despAcum)}</div></div>
-        <div class="card ${lucroAcum>=0?'good':'bad'}"><div class="label">Lucro acumulado</div><div class="value">R$ ${fmt(lucroAcum)}</div></div>
-      </div>
-    </div>
-
-    <div class="section" style="padding:0">
-      <h3 style="padding:16px 16px 0">Fluxo de caixa projetado — mês a mês</h3>
-      <div class="matrix-wrap" style="border:none;margin-top:12px">
-        <table class="matrix">
-          <thead>
-            <tr>
-              <th class="sticky-col">&nbsp;</th>
-              ${colunas.map(c => `<th class="num">${c.mes_nome}</th>`).join('')}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="sticky-col"><strong>BoP</strong></td>
-              ${colunas.map(c => `<td class="num">${fmt(c.bop)}</td>`).join('')}
-            </tr>
-            <tr>
-              <td class="sticky-col num-good"><strong>(+) Receitas</strong></td>
-              ${colunas.map(c => `<td class="num num-good">${fmt(c.rec)}</td>`).join('')}
-            </tr>
-            <tr>
-              <td class="sticky-col num-bad"><strong>(−) Despesas</strong></td>
-              ${colunas.map(c => `<td class="num num-bad">${fmt(c.desp)}</td>`).join('')}
-            </tr>
-            <tr class="subtotal-row">
-              <td class="sticky-col"><strong>(=) Resultado</strong></td>
-              ${colunas.map(c => {
-                const res = c.rec - c.desp;
-                return `<td class="num ${res>=0?'num-good':'num-bad'}"><strong>${fmt(res)}</strong></td>`;
-              }).join('')}
-            </tr>
-            <tr class="total-row">
-              <td class="sticky-col"><strong>EoP</strong></td>
-              ${colunas.map(c => `<td class="num ${c.eop>=0?'num-good':'num-bad'}"><strong>${fmt(c.eop)}</strong></td>`).join('')}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-};
-
-// ----- HISTÓRICO -----
-VIEWS_FN.historico = function() {
-  const ma = STATE.config.mes_ativo;
-  return `
-    <h2>Histórico Mensal</h2>
-    <div class="section">
-      <button class="btn" onclick="app.fecharMes()">🔒 Fechar mês ${SEMANAS_MES.find(m=>m.chave_mes===ma).mes_nome}</button>
-    </div>
-    <div class="section">
-      ${STATE.historico.length === 0 ? '<div class="muted">Nenhum mês fechado ainda.</div>' : `
-      <table>
-        <thead><tr>
-          <th>Mês</th>
-          <th class="num">PL Ini</th>
-          <th class="num">PL Final Orçado</th>
-          <th class="num">PL Final Realizado</th>
-          <th class="num">PL Final Manual</th>
-        </tr></thead>
-        <tbody>
-          ${STATE.historico.map(h => {
-            const plOrc = h.pl_ini + h.res_orc;
-            const plReal = h.pl_ini + h.res_real;
-            const plManual = h.pl_fim;
-            return `<tr>
-              <td>${SEMANAS_MES.find(m=>m.chave_mes===h.chave_mes)?.mes_nome || h.chave_mes}</td>
-              <td class="num">${fmt(h.pl_ini)}</td>
-              <td class="num">${fmt(plOrc)}</td>
-              <td class="num">${fmt(plReal)}</td>
-              <td class="num ${plManual>=0?'num-good':'num-bad'}"><strong>${fmt(plManual)}</strong></td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>`}
-    </div>
-  `;
-};
-
 // ----- CONFIG -----
 VIEWS_FN.config = function() {
   return `
@@ -2528,7 +1848,7 @@ VIEWS_FN.config = function() {
     <div class="section">
       <h3>Dados locais</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn danger" onclick="app.resetarTudo()">🔄 Resetar tudo (apagar lançamentos + PL)</button>
+        <button class="btn danger" onclick="app.resetarTudo()">🔄 Resetar tudo (apagar lançamentos)</button>
       </div>
     </div>
     <div class="section">
@@ -2564,27 +1884,9 @@ const app = {
     saveState();
     render();
   },
-  setSubtabOrcamento(tab) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.subtab_orcamento = tab;
-    saveState();
-    render();
-  },
   setSubtabLancamentos(tab) {
     STATE.ui = STATE.ui || {};
     STATE.ui.subtab_lancamentos = tab;
-    saveState();
-    render();
-  },
-  setSubtabPatrimonio(tab) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.subtab_patrimonio = tab;
-    saveState();
-    render();
-  },
-  limparHistoricoPL() {
-    if (!confirm('Apagar todo o histórico de PL?')) return;
-    STATE.historico_pl = [];
     saveState();
     render();
   },
@@ -2619,15 +1921,6 @@ const app = {
     const i = STATE.ui.grupos_fechados_dashboard.indexOf(g);
     if (i >= 0) STATE.ui.grupos_fechados_dashboard.splice(i, 1);
     else STATE.ui.grupos_fechados_dashboard.push(g);
-    saveState();
-    render();
-  },
-  toggleGrupoReceita(g) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui.grupos_fechados_receitas = STATE.ui.grupos_fechados_receitas || [];
-    const i = STATE.ui.grupos_fechados_receitas.indexOf(g);
-    if (i >= 0) STATE.ui.grupos_fechados_receitas.splice(i, 1);
-    else STATE.ui.grupos_fechados_receitas.push(g);
     saveState();
     render();
   },
@@ -2668,15 +1961,6 @@ const app = {
     const fora = n - meses.length;
     const aviso = fora > 0 ? ` ⚠️ ${fora} parcela(s) fora do horizonte` : '';
     preview.textContent = `→ ${n}x de R$ ${parcelaValor.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2})} (${meses.join(', ')})${aviso}`;
-  },
-  atualizarValorReceita(form) {
-    const pessoa = form.querySelector('[name="pessoa"]')?.value;
-    const categoria = form.querySelector('[name="categoria"]')?.value;
-    const mes = form.querySelector('[name="data"]')?.value;
-    const inputValor = form.querySelector('[name="valor"]');
-    if (!pessoa || !categoria || !mes || !inputValor) return;
-    const r = STATE.budget_receitas.find(x => x.pessoa === pessoa && x.categoria === categoria && x.chave_mes === mes);
-    if (r && r.valor_orcado > 0) inputValor.value = Math.round(r.valor_orcado);
   },
 
   salvarLancamentoDespesa(e) {
@@ -2727,42 +2011,11 @@ const app = {
     e.target.reset();
     render();
   },
-  salvarLancamentoReceita(e) {
-    const f = new FormData(e.target);
-    STATE.lancamentos_receitas.push({
-      id: 'r_' + Date.now(),
-      data: f.get('data'),
-      pessoa: f.get('pessoa'),
-      categoria: f.get('categoria'),
-      valor: parseFloat(f.get('valor')),
-      descricao: f.get('descricao') || '',
-    });
-    saveState();
-    e.target.reset();
-    statusMsg('Receita lançada!');
-    render();
-  },
 
   deleteLancamento(id) {
     if (!confirm('Apagar este lançamento?')) return;
     STATE.lancamentos = STATE.lancamentos.filter(l => l.id !== id);
     saveState(); render();
-  },
-  deleteLancamentoReceita(id) {
-    if (!confirm('Apagar?')) return;
-    STATE.lancamentos_receitas = STATE.lancamentos_receitas.filter(l => l.id !== id);
-    saveState(); render();
-  },
-
-  setProjFiltro(campo, valor) {
-    STATE.ui = STATE.ui || {};
-    STATE.ui['proj_filtro_' + campo] = valor;
-    // Se "de" foi mudado pra depois de "ate", ajusta o "ate" também
-    if (campo === 'de' && STATE.ui.proj_filtro_ate && valor > STATE.ui.proj_filtro_ate) {
-      STATE.ui.proj_filtro_ate = valor;
-    }
-    saveState();
-    render();
   },
 
   setHistFiltro(campo, valor) {
@@ -2773,10 +2026,9 @@ const app = {
     saveState();
     render();
   },
-  limparHistFiltro(tipo) {
+  limparHistFiltro() {
     STATE.ui = STATE.ui || {};
-    if (tipo === 'd') { STATE.ui.hist_filtro_mes_d = ''; STATE.ui.hist_filtro_grupo_d = ''; STATE.ui.hist_filtro_cat_d = ''; }
-    else { STATE.ui.hist_filtro_mes_r = ''; STATE.ui.hist_filtro_cat_r = ''; }
+    STATE.ui.hist_filtro_mes_d = ''; STATE.ui.hist_filtro_grupo_d = ''; STATE.ui.hist_filtro_cat_d = '';
     saveState();
     render();
   },
@@ -2945,14 +2197,6 @@ const app = {
     saveState();
     render();
   },
-  editLancRec(id, field, value) {
-    const l = STATE.lancamentos_receitas.find(x => x.id === id);
-    if (!l) return;
-    l[field] = field === 'valor' ? (parseFloat(value) || 0) : value;
-    saveState();
-    statusMsg('Receita atualizada');
-    if (field === 'data' || field === 'categoria' || field === 'pessoa') render();
-  },
 
   addDespesa() {
     // Legado — agora usa o modal de edição reusado.
@@ -2979,201 +2223,8 @@ const app = {
     }, 50);
   },
 
-  editPL(e) {
-    const pessoa = e.target.dataset.pessoa;
-    const grupo = e.target.dataset.grupo;
-    const i = +e.target.dataset.idx;
-    const field = e.target.dataset.field;
-    const v = e.target.value;
-    const key = pessoa === 'Felipe' ? 'pl_felipe' : 'pl_manu';
-    STATE[key][grupo][i][field] = field === 'valor' ? parseNum(v) : v;
-    if (field === 'valor') registrarSnapshotPL();
-    saveState();
-  },
-  // Atualização ao vivo dos totais e subtotais conforme o usuário digita
-  recalcPL(pessoa) {
-    const inputs = document.querySelectorAll(`input[data-pessoa="${pessoa}"][data-field="valor"]`);
-    let ativosCurto = 0, ativosLongo = 0, passivosCurto = 0, passivosLongo = 0;
-    inputs.forEach(inp => {
-      const v = parseNum(inp.value);
-      const grupo = inp.dataset.grupo;
-      const prazo = inp.dataset.prazo || 'curto';
-      if (grupo === 'ativos') {
-        if (prazo === 'longo') ativosLongo += v; else ativosCurto += v;
-      } else {
-        if (prazo === 'longo') passivosLongo += v; else passivosCurto += v;
-      }
-    });
-    const totAtivos = ativosCurto + ativosLongo;
-    const totPassivos = passivosCurto + passivosLongo;
-    const plTotal = totAtivos - totPassivos;
-    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = 'R$ ' + fmtMoney(val); };
-    const setRaw = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = fmtMoney(val); };
-    setRaw(`pl-${pessoa}-tot-ativos`, totAtivos);
-    setRaw(`pl-${pessoa}-tot-passivos`, totPassivos);
-    setRaw(`pl-${pessoa}-tot-pl`, plTotal);
-    set(`pl-${pessoa}-ac-sub`, ativosCurto);
-    set(`pl-${pessoa}-al-sub`, ativosLongo);
-    set(`pl-${pessoa}-pc-sub`, passivosCurto);
-    set(`pl-${pessoa}-pl-sub`, passivosLongo);
-    // Atualiza cor do card PL Total (good/bad) se cruzar zero
-    const card = document.getElementById(`pl-${pessoa}-tot-pl`)?.closest('.card');
-    if (card) {
-      card.classList.remove('good', 'bad');
-      card.classList.add(plTotal >= 0 ? 'good' : 'bad');
-    }
-  },
-  // ===== Drag & drop dos ativos/passivos =====
-  _plDrag: null,
-  plDragStart(e) {
-    const tr = e.currentTarget;
-    this._plDrag = {
-      pessoa: tr.dataset.pessoa,
-      grupo: tr.dataset.grupo,
-      idx: parseInt(tr.dataset.idx, 10),
-    };
-    e.dataTransfer.effectAllowed = 'move';
-    try { e.dataTransfer.setData('text/plain', 'pl-row'); } catch (_) {}
-    tr.classList.add('pl-dragging');
-  },
-  plDragOver(e) {
-    if (!this._plDrag) return;
-    const tr = e.currentTarget;
-    // Só aceita drop dentro do mesmo grupo (ativos/passivos) e mesma pessoa
-    if (tr.dataset.pessoa !== this._plDrag.pessoa || tr.dataset.grupo !== this._plDrag.grupo) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    document.querySelectorAll('.pl-drop-before, .pl-drop-end').forEach(el => {
-      if (el !== tr) { el.classList.remove('pl-drop-before'); el.classList.remove('pl-drop-end'); }
-    });
-    if (tr.dataset.end === '1' || tr.classList.contains('pl-empty-row')) tr.classList.add('pl-drop-end');
-    else tr.classList.add('pl-drop-before');
-  },
-  plDragLeave(e) {
-    const tr = e.currentTarget;
-    // Só remove se realmente saiu (evita flicker quando entra em filho)
-    if (!tr.contains(e.relatedTarget)) {
-      tr.classList.remove('pl-drop-before');
-      tr.classList.remove('pl-drop-end');
-    }
-  },
-  plDrop(e) {
-    e.preventDefault();
-    if (!this._plDrag) return;
-    const tr = e.currentTarget;
-    const destPessoa = tr.dataset.pessoa;
-    const destGrupo = tr.dataset.grupo;
-    const destPrazo = tr.dataset.prazo;
-    const isEnd = tr.dataset.end === '1' || tr.classList.contains('pl-empty-row');
-    const {pessoa: srcPessoa, grupo: srcGrupo, idx: srcIdx} = this._plDrag;
-    this.plDragEnd();
-    if (srcPessoa !== destPessoa || srcGrupo !== destGrupo) { this._plDrag = null; return; }
-
-    const key = srcPessoa === 'Felipe' ? 'pl_felipe' : 'pl_manu';
-    const arr = STATE[key][srcGrupo];
-    if (srcIdx < 0 || srcIdx >= arr.length) { this._plDrag = null; return; }
-
-    let destIdx;
-    if (isEnd) {
-      // "Inserir ao final desse prazo": após o último item com este prazo
-      let lastIdx = -1;
-      for (let i = arr.length - 1; i >= 0; i--) {
-        if ((arr[i].prazo || 'curto') === destPrazo) { lastIdx = i; break; }
-      }
-      destIdx = lastIdx + 1;
-    } else {
-      destIdx = parseInt(tr.dataset.idx, 10);
-    }
-
-    // No-op se cair no mesmo lugar
-    if (srcIdx === destIdx || srcIdx === destIdx - 1) {
-      // Mas se trocou de prazo, ainda assim aplica
-      const item = arr[srcIdx];
-      if (item.prazo !== destPrazo) {
-        item.prazo = destPrazo;
-        saveState(); render();
-      }
-      this._plDrag = null;
-      return;
-    }
-
-    const [item] = arr.splice(srcIdx, 1);
-    item.prazo = destPrazo;
-    const adjustedDest = destIdx > srcIdx ? destIdx - 1 : destIdx;
-    arr.splice(adjustedDest, 0, item);
-    this._plDrag = null;
-    saveState(); render();
-  },
-  plDragEnd() {
-    document.querySelectorAll('.pl-dragging').forEach(el => el.classList.remove('pl-dragging'));
-    document.querySelectorAll('.pl-drop-before, .pl-drop-end').forEach(el => {
-      el.classList.remove('pl-drop-before');
-      el.classList.remove('pl-drop-end');
-    });
-  },
-  addPLLinha(pessoa, grupo, prazo) {
-    const key = pessoa === 'Felipe' ? 'pl_felipe' : 'pl_manu';
-    const p = prazo === 'longo' ? 'longo' : 'curto';
-    if (grupo === 'ativos') STATE[key].ativos.push({item:'Novo', tipo:'caixa', valor:0, prazo:p});
-    else STATE[key].passivos.push({item:'Novo', valor:0, prazo:p});
-    registrarSnapshotPL();
-    saveState(); render();
-  },
-  deletePLLinha(pessoa, grupo, i) {
-    if (!confirm('Apagar?')) return;
-    const key = pessoa === 'Felipe' ? 'pl_felipe' : 'pl_manu';
-    STATE[key][grupo].splice(i,1);
-    registrarSnapshotPL();
-    saveState(); render();
-  },
-
-  fecharMes() {
-    const ma = STATE.config.mes_ativo;
-    // Bloqueia fechar fora de ordem: meses anteriores precisam estar fechados
-    const anterioresNaoFechados = SEMANAS_MES
-      .filter(m => m.chave_mes < ma)
-      .filter(m => !STATE.historico.find(h => h.chave_mes === m.chave_mes));
-    if (anterioresNaoFechados.length > 0) {
-      alert(`Não dá pra fechar ${ma}. Ainda faltam: ${anterioresNaoFechados.map(m => m.mes_nome).join(', ')}`);
-      return;
-    }
-    if (STATE.historico.find(h => h.chave_mes === ma)) {
-      if (!confirm('Mês ' + ma + ' já foi fechado. Refechar?')) return;
-      STATE.historico = STATE.historico.filter(h => h.chave_mes !== ma);
-    }
-    const recO = orcadoTotalReceitasMes(ma);
-    const recR = realizadoTotalReceitasMes(ma);
-    const despO = orcadoTotalDespesasMes(ma);
-    const despR = realizadoTotalDespesasMes(ma);
-    const plFim = plCasal();
-    // PL_ini = pl_fim do mês cronologicamente anterior (não o último do array)
-    const anterior = STATE.historico
-      .filter(h => h.chave_mes < ma)
-      .sort((a,b) => b.chave_mes.localeCompare(a.chave_mes))[0];
-    const plIni = anterior?.pl_fim ?? plFim;
-    const resOrc = recO - despO;
-    const resReal = recR - despR;
-    STATE.historico.push({
-      chave_mes: ma,
-      pl_ini: plIni,
-      rec_orc: recO, rec_real: recR,
-      desp_orc: despO, desp_real: despR,
-      res_orc: resOrc, res_real: resReal,
-      pl_fim: plFim,
-      variacao: resReal - resOrc,
-    });
-    // Avança o mês ativo pro próximo
-    const i = SEMANAS_MES.findIndex(m => m.chave_mes === ma);
-    if (i >= 0 && i < SEMANAS_MES.length - 1) {
-      STATE.config.mes_ativo = SEMANAS_MES[i+1].chave_mes;
-    }
-    saveState();
-    statusMsg('Mês ' + ma + ' fechado!');
-    render();
-  },
-
   resetarTudo() {
-    if (!confirm('ATENÇÃO: apaga lançamentos, PL e volta o orçamento ao padrão. Continuar?')) return;
+    if (!confirm('ATENÇÃO: apaga lançamentos e volta o orçamento ao padrão. Continuar?')) return;
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     STATE = defaultState();
     INDICE = indexar(STATE); // reset é só deste aparelho: não pode virar exclusão na nuvem
@@ -3347,134 +2398,6 @@ const app = {
   deleteDespesaByID(id) {
     if (!confirm('Apagar esta categoria? Todos os lançamentos vinculados ficarão órfãos.')) return;
     STATE.budget_despesas = STATE.budget_despesas.filter(d => d.id !== id);
-    saveState();
-    this.fecharModal();
-    render();
-  },
-
-  // ========= MODAL RECEITA =========
-  editReceitaCel(pessoaEnc, categoriaEnc, chave_mes, valor) {
-    const pessoa = decodeURIComponent(pessoaEnc);
-    const categoria = decodeURIComponent(categoriaEnc);
-    const v = parseFloat(valor) || 0;
-    const r = STATE.budget_receitas.find(x => x.pessoa === pessoa && x.categoria === categoria && x.chave_mes === chave_mes);
-    if (r) {
-      r.valor_orcado = v;
-    } else if (v > 0) {
-      STATE.budget_receitas.push({id:'rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), pessoa, categoria, chave_mes, valor_orcado: v});
-    }
-    saveState();
-    // Atualiza total da linha sem re-renderizar tudo (melhor UX)
-    render();
-  },
-  abrirModalReceita(pessoaEnc, categoriaEnc) {
-    const pessoa = decodeURIComponent(pessoaEnc);
-    const categoria = decodeURIComponent(categoriaEnc);
-    const linhas = STATE.budget_receitas.filter(r => r.pessoa === pessoa && r.categoria === categoria);
-    const html = `
-      <div class="modal-overlay" onclick="if(event.target===this) app.fecharModal()">
-        <div class="modal">
-          <div class="modal-header">
-            <h3>${pessoa} · ${categoria}</h3>
-            <button onclick="app.fecharModal()">✕</button>
-          </div>
-          <div class="modal-body">
-            <div class="form-row"><label>Renomear categoria</label><input type="text" value="${categoria.replace(/"/g,'&quot;')}" onchange="app.renomearReceita('${pessoaEnc}','${categoriaEnc}',this.value)"></div>
-            <div class="form-row"><label>Mudar pessoa</label><select onchange="app.mudarPessoaReceita('${pessoaEnc}','${categoriaEnc}',this.value)">
-              <option ${pessoa==='Felipe'?'selected':''}>Felipe</option>
-              <option ${pessoa==='Manuella'?'selected':''}>Manuella</option>
-            </select></div>
-            <div class="form-row"><label>Aplicar valor em todos os meses</label>
-              <div style="display:flex;gap:8px">
-                <input type="number" id="bulkReceita" step="0.01" placeholder="R$">
-                <button class="btn btn-small" onclick="app.aplicarReceitaBulk('${pessoaEnc}','${categoriaEnc}')">Aplicar</button>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button class="btn danger" onclick="app.deleteReceitaLinha('${pessoaEnc}','${categoriaEnc}')">🗑 Apagar ${linhas.length} linha(s)</button>
-            <button class="btn" onclick="app.fecharModal(); render();">Fechar</button>
-          </div>
-        </div>
-      </div>`;
-    document.getElementById('modal-container').innerHTML = html;
-  },
-  abrirModalReceitaNova() {
-    const html = `
-      <div class="modal-overlay" onclick="if(event.target===this) app.fecharModal()">
-        <div class="modal">
-          <div class="modal-header">
-            <h3>Nova linha de receita</h3>
-            <button onclick="app.fecharModal()">✕</button>
-          </div>
-          <div class="modal-body">
-            <div class="form-row"><label>Pessoa</label><select id="newRecPessoa">
-              <option>Felipe</option><option>Manuella</option>
-            </select></div>
-            <div class="form-row"><label>Categoria</label><input type="text" id="newRecCategoria" placeholder="Ex: Freela"></div>
-            <div class="form-row"><label>Valor em TODOS os meses</label><input type="number" step="0.01" id="newRecValor" placeholder="Ou deixa em branco e edita por mês depois"></div>
-          </div>
-          <div class="modal-footer">
-            <button class="btn ghost" onclick="app.fecharModal()">Cancelar</button>
-            <button class="btn" onclick="app.criarReceitaNova()">Criar</button>
-          </div>
-        </div>
-      </div>`;
-    document.getElementById('modal-container').innerHTML = html;
-  },
-  criarReceitaNova() {
-    const pessoa = document.getElementById('newRecPessoa').value;
-    const categoria = document.getElementById('newRecCategoria').value.trim();
-    const valor = parseFloat(document.getElementById('newRecValor').value) || 0;
-    if (!categoria) { alert('Digite uma categoria.'); return; }
-    // Sempre cria linhas em todos os 20 meses (mesmo com valor 0) pra matriz aparecer completa e editável
-    SEMANAS_MES.forEach(m => {
-      STATE.budget_receitas.push({
-        id:'rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
-        pessoa, categoria,
-        chave_mes: m.chave_mes,
-        valor_orcado: valor
-      });
-    });
-    saveState();
-    this.fecharModal();
-    render();
-  },
-  aplicarReceitaBulk(pessoaEnc, categoriaEnc) {
-    const pessoa = decodeURIComponent(pessoaEnc);
-    const categoria = decodeURIComponent(categoriaEnc);
-    const v = parseFloat(document.getElementById('bulkReceita').value);
-    if (isNaN(v)) { alert('Digite um valor.'); return; }
-    SEMANAS_MES.forEach(m => {
-      const r = STATE.budget_receitas.find(x => x.pessoa === pessoa && x.categoria === categoria && x.chave_mes === m.chave_mes);
-      if (r) r.valor_orcado = v;
-      else STATE.budget_receitas.push({id:'rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), pessoa, categoria, chave_mes: m.chave_mes, valor_orcado: v});
-    });
-    saveState();
-    this.fecharModal();
-    render();
-  },
-  renomearReceita(pessoaEnc, categoriaEnc, novaCat) {
-    const pessoa = decodeURIComponent(pessoaEnc);
-    const categoria = decodeURIComponent(categoriaEnc);
-    STATE.budget_receitas.forEach(r => {
-      if (r.pessoa === pessoa && r.categoria === categoria) r.categoria = novaCat;
-    });
-    saveState();
-  },
-  mudarPessoaReceita(pessoaEnc, categoriaEnc, novaPessoa) {
-    const pessoa = decodeURIComponent(pessoaEnc);
-    const categoria = decodeURIComponent(categoriaEnc);
-    STATE.budget_receitas.forEach(r => {
-      if (r.pessoa === pessoa && r.categoria === categoria) r.pessoa = novaPessoa;
-    });
-    saveState();
-  },
-  deleteReceitaLinha(pessoaEnc, categoriaEnc) {
-    const pessoa = decodeURIComponent(pessoaEnc);
-    const categoria = decodeURIComponent(categoriaEnc);
-    if (!confirm(`Apagar TODAS as ocorrências de "${categoria}" do ${pessoa}?`)) return;
-    STATE.budget_receitas = STATE.budget_receitas.filter(r => !(r.pessoa === pessoa && r.categoria === categoria));
     saveState();
     this.fecharModal();
     render();
